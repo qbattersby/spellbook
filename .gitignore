@@ -1,0 +1,12 @@
+.DS_Store
+.env
+.env.*
+*.app/
+*.dmg
+*.zip
+/dist/
+/target/
+**/personal-*.mp3
+terms.json
+audio.json
+bookmarks.json

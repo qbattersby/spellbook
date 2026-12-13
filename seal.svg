@@ -1,0 +1,100 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 320 320" fill="none" stroke="#e6bc82" stroke-linejoin="round">
+  <style>
+    .emblem {display:none}
+    .emblem:target {display:inline}
+    .emblem:target ~ #penny {display:none}
+  </style>
+  <defs>
+    <linearGradient id="edge" x2=".8" y2="1">
+      <stop stop-color="#ffe5a9"/><stop offset=".22" stop-color="#d68c56"/><stop offset=".45" stop-color="#7d442e"/>
+      <stop offset=".64" stop-color="#ffc280"/><stop offset=".84" stop-color="#af5e39"/><stop offset="1" stop-color="#e39959"/>
+    </linearGradient>
+    <radialGradient id="copper" cx=".38" cy=".18" r=".86">
+      <stop stop-color="#ffca87"/><stop offset=".5" stop-color="#ce8151"/><stop offset="1" stop-color="#814831"/>
+    </radialGradient>
+    <pattern id="hatch" width="3" height="3" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
+      <path d="M0 0v3" stroke="#391f18" stroke-width="1.5"/>
+    </pattern>
+    <path id="star" d="M0-10Q1-1 7 0 1 1 0 10-1 1-7 0-1-1 0-10" fill="#f3d4a2" stroke="none"/>
+    <g id="ray">
+      <path d="M0-92V-136M-8-92l-2-22M8-92l2-22M-16-92l-5-28M16-92l5-28"/>
+      <circle cy="-140" r="1.7" fill="#dbb477"/>
+    </g>
+    <g id="cross">
+      <use xlink:href="#ray"/><use xlink:href="#ray" transform="rotate(90)"/><use xlink:href="#ray" transform="rotate(180)"/><use xlink:href="#ray" transform="rotate(270)"/>
+    </g>
+    <g id="spark"><use xlink:href="#star"/><path d="m-5-5 10 10M-5 5 5-5" stroke-width=".65"/></g>
+    <g id="sun">
+      <path d="M0-29-4-39 0-53 4-39Z" fill="#351e18"/>
+      <path d="M7-29 11-37 17-44 16-35 12-28" fill="url(#hatch)"/>
+    </g>
+    <g id="quarter"><use xlink:href="#sun"/><use xlink:href="#sun" transform="rotate(30)"/><use xlink:href="#sun" transform="rotate(60)"/></g>
+    <g id="eye">
+      <path d="M-46 2Q-2-43 46 2Q2 42-46 2Z" fill="#edb575" stroke-width="2"/>
+      <path d="M-44 1Q-7-31 44 1Q1 32-44 1" fill="#ffcf8a"/>
+      <circle r="16" fill="#49281e"/><circle r="13" stroke="#e9a467" stroke-width="5" stroke-dasharray=".8 2"/>
+      <circle r="8" fill="#211b16"/><circle cx="4" cy="-5" r="3" fill="#ffe4ac" stroke="none"/>
+      <path d="M-39 13Q0 42 39 13M-37-12Q0-43 37-12M-28 12l7-1-3-8m52 9-7-1 3-8" fill="none" stroke-width="1.6"/>
+    </g>
+    <g id="orbit">
+      <ellipse rx="152" ry="90" transform="rotate(-35)" stroke-opacity=".55"/>
+      <ellipse rx="149" ry="86" transform="rotate(-35)" stroke-opacity=".26"/>
+    </g>
+  </defs>
+  <g transform="translate(160 160)">
+    <g opacity=".69" stroke-width=".8">
+      <use xlink:href="#cross"/><use xlink:href="#cross" transform="rotate(30)"/><use xlink:href="#cross" transform="rotate(60)"/>
+      <circle r="103"/><circle r="106" stroke-dasharray="1 5"/>
+      <circle r="126" stroke-dasharray="58 17 6 8 2 9"/>
+      <path d="M0-132 115 66h-230ZM0 132-115-66h230Z" opacity=".48"/>
+      <use xlink:href="#orbit"/><use xlink:href="#orbit" transform="scale(-1 1)"/>
+    </g>
+    <g fill="#f9d9a3" stroke="none">
+      <circle cx="-63" cy="-108" r="3"/><circle cx="125" cy="67" r="2"/><circle cx="-120" cy="106" r="1.5"/><circle cx="-142" cy="-34" r="2"/><circle cx="110" cy="-98" r="1.7"/><circle cx="77" cy="113" r="1.4"/>
+    </g>
+    <use xlink:href="#star" transform="translate(-100 -84) scale(1.45)"/>
+    <use xlink:href="#spark" transform="translate(100 -95) scale(.85)"/>
+    <use xlink:href="#star" transform="translate(120 83) scale(1.35)"/>
+    <use xlink:href="#spark" transform="translate(-100 91)"/>
+    <use xlink:href="#star" transform="translate(-25 134) scale(.65)"/>
+    <use xlink:href="#star" transform="translate(141 -24) scale(.8)"/>
+    <circle r="91" fill="#12231e" stroke-width="1.5"/><circle r="86" stroke-dasharray="1 4" stroke-width="3"/>
+    <circle r="80" fill="#213831" stroke-width=".8"/>
+    <g id="Refactor" class="emblem" stroke-width="2.5">
+      <path d="M-5-60h10l7 21L6 25H-6l-6-64Z" fill="#a7dabe"/><path d="M0-52v74M-25 17q25 8 50 0v10h-50Z" fill="#e6bc82" stroke="#b88d5a"/><path d="M-5 27v18h10V27m-10 4 10 4-10 5 10 4"/><circle cy="51" r="6"/>
+      <use xlink:href="#star" x="-38" y="-12"/><use xlink:href="#star" x="36" y="-32"/>
+    </g>
+    <g id="Review" class="emblem"><use xlink:href="#eye" transform="scale(1.3)" stroke="#3d241e"/><use xlink:href="#spark" y="-47"/><use xlink:href="#spark" y="47"/></g>
+    <g id="Design" class="emblem" stroke-width="1.6">
+      <path d="M0-60 52-30V30L0 60-52 30V-30ZM0 60V0L52-30M0 0-52-30M0-60V0L52 30M0 0-52 30" fill="#a5ebc321"/>
+      <path d="M0-30 26-15V15L0 30-26 15V-15Z" fill="#a5ebc331"/>
+      <use xlink:href="#star" transform="scale(1.75)"/>
+    </g>
+    <g id="Debug" class="emblem" stroke-width="2">
+      <path d="M0-64 56 35H-56ZM0-50 42 28H-42Z"/><use xlink:href="#eye" transform="translate(0 8) scale(.69)" stroke="#362017"/><use xlink:href="#spark" y="52"/>
+    </g>
+    <g id="Write" class="emblem" stroke-width="2">
+      <path d="M-30 30Q-46-38 51-53Q51-29 35-12L12-7 29-6Q8 22-30 30Z" fill="#93ceaf" stroke="#e9ddae"/>
+      <path d="M-48 52 38-42M-23 20l7-35M-9 5l4-34M4-10l7-27M-22 23l31-15" stroke="#233429"/>
+      <use xlink:href="#star" x="-43" y="-31"/><use xlink:href="#star" x="38" y="26"/>
+    </g>
+    <g id="Explain" class="emblem">
+      <path d="M0-57A57 57 0 1 0 53 22 51 51 0 0 1 0-57Z" fill="url(#edge)"/>
+      <path d="M-9-49A51 51 0 1 0 43 29 56 56 0 0 1-9-49Z" fill="url(#hatch)"/>
+      <use xlink:href="#spark" transform="translate(25 -25) scale(1.65)"/><use xlink:href="#star" x="45" y="1"/>
+    </g>
+    <g id="penny" transform="rotate(-12) scale(.96 1)" stroke="#402219">
+      <circle cx="3" cy="5" r="87" stroke="url(#edge)" stroke-width="7" stroke-dasharray="1.5 1.8"/>
+      <circle r="87" fill="url(#edge)" stroke="#ffce85" stroke-width="1.4"/>
+      <circle r="82" fill="url(#copper)" stroke-width="2"/>
+      <circle r="77" stroke-dasharray="1.4 2" stroke-width="6"/>
+      <circle r="72" stroke="#ffca80" stroke-width="1.4"/>
+      <circle r="69" fill="url(#hatch)"/><circle r="62" stroke="#ffc581" stroke-width="2"/>
+      <circle r="59" fill="url(#copper)" stroke-width="2"/>
+      <use xlink:href="#quarter"/><use xlink:href="#quarter" transform="rotate(90)"/><use xlink:href="#quarter" transform="rotate(180)"/><use xlink:href="#quarter" transform="rotate(270)"/>
+      <circle r="32" fill="url(#copper)"/>
+      <use xlink:href="#eye"/>
+      <path d="M-53-29A60 60 0 0 1 34-51M52 31A60 60 0 0 1-14 59" stroke="#ffde99" stroke-width="2"/>
+    </g>
+  </g>
+</svg>

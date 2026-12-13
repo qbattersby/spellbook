@@ -1,0 +1,112 @@
+<div align="center">
+  <img src="docs/images/icon.png" alt="" width="116">
+  <h1>Spellbook</h1>
+  <p><strong>A native macOS prompt library for people who have already tried “please.”</strong></p>
+  <p>
+    <a href="https://github.com/qbattersby/spellbook/releases/download/v1.5.0/Spellbook-1.5.0-macOS-arm64.zip"><strong>Download for Apple silicon</strong></a> ·
+    <a href="https://github.com/qbattersby/spellbook/releases/download/v1.5.0/Spellbook-1.5.0-Tour.mp4">Watch the 29-second tour with sound</a> ·
+    <a href="https://github.com/qbattersby/spellbook/releases/download/v1.5.0/Spellbook-1.5.0-Browser.zip">Get the browser edition</a>
+  </p>
+</div>
+
+[![Spellbook showing Smell Like Pennies, a refactoring prompt paired with Simplify](docs/images/pennies.png)](https://github.com/qbattersby/spellbook/releases/latest)
+
+At 3:07 a.m. a skull climbed out of my USB hub and told me the checkout button worked twice.
+
+“The tests are green,” I said.
+
+He clicked it twice.
+
+On Thursday, the second kayak arrived.
+
+## In the event of a second kayak
+
+Open **Spellbook**, press **⌘K**, and type **Bug Taxidermy**. You’ll get a prompt for turning a real bug into a small, permanent regression test. Copy it, add the failing code, and tell your coding agent what happened.
+
+> One customer. One cart. Two clicks, 80 ms apart. The payment provider received two requests. Write a failing test first. I am running out of garage.
+
+Spellbook puts the prompt on your clipboard. You decide where it goes. The skull has no shell access, no API key and, on the advice of counsel, no purchasing authority.
+
+## The field guide
+
+**8 skills** give you a way to work. **46 Forbidden Terms** give you something very specific to ask for. Each term pairs with a skill, a fictional problem and a way to check your answer.
+
+| What just happened | Draw this | What you’ll ask for |
+| --- | --- | --- |
+| `render(true, false, 37)` survived another review | **Smell Like Pennies** | Give the flags names, explain the number and remove duplication. |
+| The serializer put two socks in and returned one | **The Sock Eater** | Shrink a failing round trip to the smallest input that loses data. |
+| Someone put “40% faster” in a PR and went camping | **Receipts or It Didn’t Happen** | Compare the workloads and bring back the raw timings. |
+| The heading wraps like a ransom note | **Grotesk Misconduct** | Fix the worst line break, baseline and spacing issue. |
+| Your agent has redesigned the login form six times | **Polish the Turd** | Decide what should win the eye, then fix the hierarchy. |
+| You opened a thread last Tuesday and it’s still typing | **Catch Up** | Get the changes, the blocker and the next move in plain English. |
+
+Try **⌘P** for Practice. You get first crack at a fictional problem. Reveal the answer check when you’re ready, or copy the exercise into a chat for feedback. Leave production out of this. It’s had a big week.
+
+<p align="center">
+  <a href="docs/images/swarm.png"><img width="49%" src="docs/images/swarm.png" alt="Swarm and its crowned bee crest"></a>
+  <a href="docs/images/mischief.png"><img width="49%" src="docs/images/mischief.png" alt="A custom term called The CSS Poltergeist and its generated owl portrait"></a>
+</p>
+
+## Write your own horrible little spell
+
+Press **⌘N**, name the term, paste a prompt, pair it with a skill and save with **⌘Return**. Try this one.
+
+> **The CSS Poltergeist**
+>
+> Find the invisible element eating my clicks. Show me its hit box, then evict it.
+
+Each term gets a creature drawn locally from its saved ID. Rename the term and the creature still recognizes you. Use **⇧⌘N** to add a skill, with an optional link to an installed skill by name. **⌘E** edits a personal card.
+
+## Read the actual skill
+
+The eight skill cards cover **Simplify**, **First Principles**, **API Design**, **Decisions**, **Catch Up**, **PR Brief**, **Effect** and **Swarm**. Pick Codex, Pi or OpenCode to copy the matching invocation. The corresponding skill needs to be installed in your agent to use that invocation.
+
+**Full skill** reads your local `SKILL.md` from `~/.agents/skills/<name>/` or `~/.codex/skills/<name>/`, in that order. It renders headings, lists, emphasis, code and tables. **Copy full skill** preserves the original Markdown, including its YAML header.
+
+The [skill index](https://skills.kitlangton.com/llms.txt) lists the source files. Review the instructions before installing any skill. Spellbook leaves your agent configuration alone. Plain prompts, practice cards and personal skills you write directly in the app work on a fresh install.
+
+<details>
+<summary><strong>Open the reader preview</strong> · The typography department has been released from the basement.</summary>
+
+![Simplify in the Full skill reader, with a tactics heading, indented bullets and inline code](docs/images/reader.png)
+
+</details>
+
+## Installation and emergency exorcism
+
+1. Download the [Apple silicon ZIP](https://github.com/qbattersby/spellbook/releases/download/v1.5.0/Spellbook-1.5.0-macOS-arm64.zip), unzip it and drag **Spellbook.app** to **Applications**.
+2. This build is ad hoc signed and has no Apple notarization. macOS may block the first launch. Check the [release checksums](https://github.com/qbattersby/spellbook/releases/download/v1.5.0/SHA256SUMS.txt) and read [Apple’s guidance on opening apps](https://support.apple.com/en-us/102445) before deciding whether to open it.
+3. Sound starts on. Music starts off. The first time a disembodied voice announces **Boof the Cache** in a meeting, press **⇧⌘M**.
+
+**Motion note** — The native app plays fast zooms, bursts and lightning even when macOS Reduce Motion is on. The [lighter browser edition](https://github.com/qbattersby/spellbook/releases/download/v1.5.0/Spellbook-1.5.0-Browser.zip) runs offline on other platforms too. Unzip it and open `index.html` for the catalog, practice cards and browser-local bookmarks. The editor, skill reader, animated creatures and audio live in the Mac app.
+
+| Keys | What happens |
+| --- | --- |
+| **⌘K** · **⌘F** | Search the whole book · filter this shelf |
+| **⌘1** · **⌘2** · **⌘3** | Skills · Terms · Saved |
+| **↑** · **↓** | Browse cards, including while reading a full skill |
+| **⌘D** · **⌘B** | Draw a card · bookmark it |
+| **⇧⌘C** · **⌘P** | Copy · toggle Practice |
+| **⇧⌘M** · **⇧⌘B** | Mute everything · toggle music |
+
+Silence the announcer separately in **Audio**. The 54 built-in recordings play offline. Personal titles use macOS speech unless you supply `Voices/<card-id>.mp3`. Your cards, bookmarks, recordings and audio settings live in `~/Library/Application Support/Spellbook/`. The app never sends a prompt to an agent or runs the commands inside it.
+
+## Build from source
+
+On a Mac with Apple’s Command Line Tools, current stable Rust, Cargo and Python 3, run the following from the repository root. The first build downloads the dependencies pinned in [Cargo.lock](native/Cargo.lock), including [Rune](https://github.com/anomalyco/rune).
+
+```sh
+cd native
+cargo test --locked --release
+out="$(mktemp -d)"
+./build.sh "$out"
+open "$out/Spellbook.app"
+```
+
+The build script creates a locally signed app in a fresh directory. It leaves your installed copy alone. With all eight matching skills installed, use `cargo test --locked --release -- --include-ignored` to exercise the full reader as well.
+
+[The catalog](catalog.js) feeds both editions. The [creatures](native/src/familiars.rs), [crests](native/src/crests.rs) and [soundtrack](native/src/audio.rs) are made in code. See [sources and credits](notices/SOURCES.md) for the original collection, voices, fonts and dependency notices.
+
+---
+
+Bound by [Quinn Battersby](https://battersby.ca/). If you find a bug, [open an issue](https://github.com/qbattersby/spellbook/issues) with what you clicked, what you expected and how many arrived.

@@ -1,0 +1,206 @@
+@font-face {
+  font-family: 'Bricolage Grotesque';
+  src: url('./native/fonts/BricolageGrotesque.ttf') format('truetype');
+  font-weight: 200 800;
+  font-display: swap;
+}
+:root {
+  color-scheme: dark;
+  --paper: #101e1b;
+  --ink: #f6efdc;
+  --dim: #adbbb0;
+  --jade: #a5ebc3;
+  --gold: #e7b782;
+  --rule: #30413a;
+  --rim: #796346;
+  --display: 'Bricolage Grotesque', -apple-system, BlinkMacSystemFont, sans-serif;
+  --mono: 'SF Mono', Menlo, monospace;
+  --gutter: clamp(18px, 4vw, 58px);
+  --header: clamp(78px, 12vh, 108px);
+  font: 16px/1.5 -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  background: #0a1211;
+  color: var(--ink);
+}
+* { box-sizing: border-box }
+body {
+  max-width: 1410px;
+  margin: auto;
+  padding: 0 var(--gutter) 28px;
+  background: radial-gradient(ellipse at 72% 27%, #172c2466, transparent 68%);
+}
+h1, h2, h3, p { margin: 0 }
+button, input, textarea {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  min-width: 0;
+}
+button, summary { cursor: pointer; transition: color .16s, background-color .16s, border-color .16s }
+button, .finder, .finder label, .mast, .head, footer, .modes, .actions, .paging, #pairing, #shelves {
+  display: flex; align-items: center; gap: .55rem;
+}
+button { justify-content: center }
+button:disabled { opacity: .4; cursor: default }
+:focus-visible { outline: 2px solid var(--jade); outline-offset: 3px }
+h2:focus { outline: none }
+button:enabled:hover, summary:hover { color: var(--jade) }
+[hidden] { display: none !important }
+.mobile { display: none }
+.sr, .symbols { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%) }
+svg { width: 19px; height: 19px; flex: none; fill: none; stroke: currentColor; stroke-width: 1.65; stroke-linecap: round; stroke-linejoin: round }
+.mast { gap: 27px; min-height: var(--header) }
+h1, h2 {
+  font-family: var(--display);
+  font-weight: 770;
+  font-variation-settings: 'wdth' 93, 'opsz' 72;
+  letter-spacing: -.043em;
+}
+h1 { display: flex; align-items: center; gap: 13px; font-size: 32px; line-height: 1; margin-right: auto }
+h1 svg { width: 38px; height: 38px; color: var(--jade); stroke-width: 1.35 }
+.outline, .modes button, .actions button, #shelves button, footer { font-size: .91rem; font-weight: 500 }
+.outline, .icon { border: 1px solid #495d51; border-radius: 7px; color: #d7e5da }
+.outline { padding: 10px 16px }
+.outline svg { color: var(--jade); width: 17px }
+.icon { width: 40px; height: 40px; flex-shrink: 0 }
+.outline:enabled:hover, .icon:enabled:hover { border-color: var(--jade); background: #a5ebc310 }
+main {
+  height: calc(100dvh - var(--header) - 28px);
+  min-height: 550px;
+  max-height: 1050px;
+  display: grid;
+  grid-template-columns: clamp(305px, 27vw, 364px) minmax(0, 1fr);
+  gap: clamp(26px, 3vw, 50px);
+}
+#dock, #index, #card { min-height: 0; min-width: 0 }
+#index { height: 100%; display: flex; flex-direction: column }
+.finder label { flex: 1; padding: 11px 13px; color: var(--dim); border: 1px solid #34483e; background: #101c19; border-radius: 8px }
+.finder label:focus-within { border-color: var(--jade); box-shadow: 0 0 0 2px #92e4b420 }
+input { flex: 1; font-size: .96rem; color: var(--ink); outline: none !important }
+input::placeholder { color: #a5b2ac }
+kbd { padding: 1px 6px; border: 1px solid #465850; border-radius: 4px; font: 13px/1.35 var(--mono) }
+#shelves, .modes { gap: 24px; border-bottom: 1px solid var(--rule) }
+#shelves { margin: 11px 0 13px; justify-content: space-between; gap: 4px }
+#shelves button, .modes button { padding: 13px 2px; color: var(--dim); border-bottom: 2px solid transparent; margin-bottom: -1px }
+#shelves button { gap: 7px }
+#shelves span { font: 12px var(--mono); color: inherit; background: #d0e6d60e; padding: 3px 5px; border-radius: 4px }
+#shelves svg { width: 16px }
+#shelves [aria-pressed=true], .modes [aria-pressed=true] { color: var(--jade); border-color: currentColor }
+#shelves button:hover, .modes button:hover { color: var(--ink) }
+#results, #card { overflow: auto; scrollbar-width: thin; scrollbar-color: #3a5047 transparent; overscroll-behavior: contain }
+#results { padding: 2px 7px 5px 0 }
+#results p { font-size: .95rem; padding: 18px 12px; color: var(--dim) }
+.entry {
+  width: 100%; min-height: 50px; padding: 12px 14px; gap: 14px; text-align: left;
+  font-size: .96rem; line-height: 1.3; color: #dae2da; border-radius: 6px;
+  margin-bottom: 3px; justify-content: flex-start; border: 1px solid transparent;
+}
+.entry span { flex: 1 }
+.entry :first-child { color: #9bafa1 }
+.entry svg:last-child { width: 14px; height: 16px; color: var(--gold); fill: currentColor }
+.entry:focus-visible { outline-offset: -2px }
+.entry:hover { background-color: #172720 }
+.entry[aria-current] { background: #1b372e; color: var(--jade); border-color: #375e4a; font-weight: 600 }
+.entry[aria-current] svg { color: var(--jade) }
+#card {
+  --inset: clamp(26px, 4.2vw, 68px);
+  display: flex; flex-direction: column;
+  padding: clamp(24px, 4vh, 46px) var(--inset);
+  border: 1px solid var(--rim);
+  border-radius: 13px;
+  outline: 1px solid #aa8e5f45; outline-offset: -8px;
+  background: radial-gradient(ellipse at 85% 20%, #32413455, transparent 58%),
+    linear-gradient(120deg, transparent 50%, #03171244), var(--paper);
+  box-shadow: inset 0 0 70px #0003, 0 15px 36px #0002;
+}
+.head, .actions, footer { justify-content: space-between }
+.eyebrow { color: var(--gold); font: 500 .74rem/1.6 var(--mono); text-transform: uppercase; letter-spacing: .115em }
+#type::before { content: '✦'; font-size: 1.12em; margin-right: .8em }
+#bookmark { color: var(--gold); border-color: #695940 }
+#bookmark[aria-pressed=true] svg { fill: currentColor }
+.hero {
+  display: grid; align-items: center; flex: 1 0 auto;
+  grid-template-columns: minmax(min-content, 1.5fr) minmax(0, 1fr); gap: 10px; min-height: 170px;
+  margin: 6px 0 12px;
+}
+h2 { font-size: clamp(2.6rem, 5.1vw, 4.95rem); line-height: 1.01; text-wrap: balance; overflow-wrap: break-word }
+#blurb { color: #c2cdc4; margin-top: 19px; font-size: clamp(1rem, 1.31vw, 1.16rem); line-height: 1.47; text-wrap: pretty; max-width: 33ch }
+#seal { grid-column: 2; width: 106%; height: auto; max-height: 340px; justify-self: center; object-fit: contain; pointer-events: none }
+@media (min-width: 761px) {
+  .hero { position: relative }
+  #seal { position: absolute; right: -3%; height: 100% }
+  #card:has([data-mode="practice"][aria-pressed=true]) .hero { flex-grow: 0 }
+}
+.modes { gap: 27px; border-color: #485548 }
+.modes button { padding-bottom: 14px; font-size: .98rem }
+.reading { padding: clamp(20px, 3.2vh, 36px) 0 }
+#prompt { font: 445 clamp(1.25rem, 1.7vw, 1.56rem)/1.42 var(--display); font-variation-settings: 'opsz' 16; text-wrap: pretty; overflow-wrap: anywhere; color: #f2ebd8 }
+#exercise { margin-top: 24px; padding: 18px 22px; background: #09151088; border-left: 2px solid var(--gold) }
+#example, #check { white-space: pre-wrap; overflow-wrap: anywhere; margin-top: 8px; color: #d5ded5; font-size: .99rem }
+details { margin-top: 14px }
+summary { width: fit-content; font-weight: 500; font-size: .91rem; color: var(--jade) }
+.actions { margin-top: clamp(20px, 3vh, 36px) }
+#copyPrompt { font-weight: 650; padding: 13px 20px; border-radius: 7px; color: #10251d; background: var(--jade) }
+#copyPrompt:hover { background: #c8ffd9; color: #10251d }
+#manual { display: block; margin-top: 16px }
+textarea { display: block; width: 100%; margin-top: 8px; border: 1px solid var(--rule) }
+footer { border-top: 1px solid #d4ba8640; padding-top: clamp(18px, 3vh, 30px); color: var(--dim); flex-wrap: wrap }
+#pair { color: var(--jade); gap: 5px; font-weight: 600 }
+#pair svg { width: 16px }
+#pair:hover { text-decoration: underline }
+#client { font: inherit; padding: 7px 6px; margin-left: 6px; border: 1px solid #495d51; border-radius: 6px; color: var(--jade); background: var(--paper); cursor: pointer }
+.paging { margin-left: auto }
+#prev svg { transform: rotate(180deg) }
+#notice:not(:empty) { position: fixed; bottom: 26px; left: 50%; transform: translateX(-50%); padding: 10px 18px; text-align: center; border: 1px solid var(--jade); border-radius: 6px; font-size: .95rem; background: #112d24; color: var(--jade); z-index: 2; box-shadow: 0 4px 20px #0006; pointer-events: none }
+dialog { background: var(--paper); color: var(--ink); border: 1px solid #557362; width: min(430px, 96vw); height: 90dvh; border-radius: 12px; padding: 20px }
+dialog::backdrop { background: #020908cc }
+@media (max-width: 1010px) {
+  :root { --gutter: 20px }
+  main { grid-template-columns: 274px minmax(0,1fr); gap: 20px }
+  .entry { padding-inline: 10px; gap: 10px }
+  #card { --inset: 28px }
+  h2 { font-size: clamp(2.2rem, 4.8vw, 3.2rem) }
+}
+@media (max-height: 750px) and (min-width: 761px) {
+  :root { --header: 72px }
+  body { padding-bottom: 15px }
+  main { height: calc(100dvh - var(--header) - 15px) }
+  #card { padding-block: 21px }
+  .hero { min-height: 150px; margin-block: 4px }
+  #seal { max-height: 28vh }
+  h2 { font-size: clamp(2.15rem, 4vw, 3.8rem) }
+  #blurb { margin-top: 10px; font-size: 1rem }
+  #prompt { font-size: 1.3rem }
+  .reading { padding-block: 17px }
+  .actions { margin-top: 17px }
+  footer { padding-top: 14px }
+}
+@media (max-width: 760px) {
+  :root { --gutter: clamp(10px, 3vw, 20px); --header: 74px }
+  .mobile { display: flex }
+  #draw span, #dock, kbd { display: none }
+  #draw { width: 41px; height: 41px }
+  .mast { gap: 8px; padding-inline: 3px }
+  .outline { padding: 9px 12px }
+  h1 { font-size: clamp(1.38rem, 6.4vw, 1.85rem); gap: 7px }
+  h1 svg { width: 28px; height: 28px }
+  main { display: block; min-height: auto; height: auto; max-height: none }
+  #card { --inset: clamp(21px, 6vw, 38px); overflow: visible; padding-block: 22px; min-height: calc(100svh - var(--header) - 20px) }
+  .hero { min-height: 185px; margin-block: 16px; align-content: center }
+  .hero > div { display: contents }
+  h2 { font-size: clamp(1.75rem, 8.7vw, 3.4rem) }
+  #blurb { grid-column: 1 / -1; grid-row: 2; max-width: none; margin: 5px 0 0 }
+  #seal { width: 110%; max-height: 200px }
+  .eyebrow { font-size: .66rem; letter-spacing: .07em }
+  .reading { padding-block: 21px }
+  #prompt { font-size: 1.27rem }
+  #exercise { padding: 14px }
+  .actions { flex-wrap: wrap; row-gap: 15px }
+  #copyPrompt { padding: 12px 14px }
+  input { font-size: 16px }
+  #notice:not(:empty) { width: max-content; max-width: 86vw }
+}
+@media (prefers-reduced-motion: reduce) {
+  button, summary { transition: none }
+}

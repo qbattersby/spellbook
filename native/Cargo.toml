@@ -1,0 +1,24 @@
+[package]
+name = "spellbook"
+version = "1.5.0"
+edition = "2024"
+publish = false
+
+[dependencies]
+objc2 = "0.6.5"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSSound", "NSSpeechSynthesizer"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSData", "NSString"] }
+rune = { git = "https://github.com/anomalyco/rune", rev = "3a88408c53692c80773c8a86c712906de25b1796" }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+
+# Match Rune's vendored patches at the same revision.
+[patch.crates-io]
+winit = { git = "https://github.com/anomalyco/rune", rev = "3a88408c53692c80773c8a86c712906de25b1796" }
+sctk-adwaita = { git = "https://github.com/anomalyco/rune", rev = "3a88408c53692c80773c8a86c712906de25b1796" }
+parley_engine = { git = "https://github.com/anomalyco/rune", rev = "3a88408c53692c80773c8a86c712906de25b1796" }
+wgpu-hal = { git = "https://github.com/anomalyco/rune", rev = "3a88408c53692c80773c8a86c712906de25b1796" }
+naga = { git = "https://github.com/anomalyco/rune", rev = "3a88408c53692c80773c8a86c712906de25b1796" }
+
+[profile.release]
+strip = "debuginfo"
