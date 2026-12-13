@@ -47,6 +47,18 @@ Try **⌘P** for Practice. You get first crack at a fictional problem. Reveal th
   <a href="docs/images/mischief.png"><img width="49%" src="docs/images/mischief.png" alt="A custom term called The CSS Poltergeist and its generated owl portrait"></a>
 </p>
 
+## The unholy jambalaya
+
+Yes, this is one of those recipe blogs where you have to read about a stranger’s kayaks first.
+
+Start with [Kit Langton’s gloriously cursed collection](https://skills.kitlangton.com/). Kit gave us the eight skills, the original 36 Forbidden Terms and the revelation that copying a prompt should feel like you’ve disturbed a tomb.
+
+Bring it to a boil with [Rune](https://github.com/anomalyco/rune), the native Rust UI framework from [Anomaly](https://github.com/anomalyco). They built a GPU renderer, a text engine and a spring physics system. I used all three to give a rat the entrance of a heavyweight fucking champion.
+
+Then I saw [@poteto’s post](https://x.com/poteto/status/2131783153215766591) about [xQc](https://x.com/xQc) rage-prompting and threw the measuring spoon out the window. Ten more terms went in. That’s how **Megacook** and **Rat Olympics** ended up in the same pot as **API Design**.
+
+You’ll know it’s done when the rice looks you dead in the eye and says [**Boof the Cache**](native/voices/boof-the-cache.mp3).
+
 ## Write your own horrible little spell
 
 Press **⌘N**, name the term, paste a prompt, pair it with a skill and save with **⌘Return**. Try this one.
