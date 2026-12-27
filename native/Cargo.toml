@@ -1,13 +1,17 @@
 [package]
 name = "spellbook"
-version = "1.6.0"
+version = "1.7.0"
 edition = "2024"
 publish = false
 
+[features]
+updates = ["dep:spellbook-updater"]
+
 [dependencies]
+spellbook-updater = { path = "updater", optional = true }
 objc2 = "0.6.5"
 objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSSound", "NSSpeechSynthesizer"] }
-objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSData", "NSString"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSData", "NSString", "NSBundle"] }
 rune = { git = "https://github.com/anomalyco/rune", rev = "3a88408c53692c80773c8a86c712906de25b1796" }
 serde = { version = "1", features = ["derive"] }
 serde_json = "1"

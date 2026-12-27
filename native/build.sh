@@ -15,11 +15,16 @@ if [[ -e "$app" || -e "$icons" ]]; then
   exit 1
 fi
 
+source "$src/sparkle.sh"
+work="$(mktemp -d)"
+trap 'rm -rf "$work"' EXIT
+spellbook_sparkle "$work/sdk"
 if (( $# == 2 )); then
   binary="$2"
 else
   target="${CARGO_TARGET_DIR:-$src/target}"
-  cargo build --manifest-path "$src/Cargo.toml" --locked --release --target-dir "$target"
+  cargo rustc --manifest-path "$src/Cargo.toml" --locked --release --features updates \
+    --bin spellbook --target-dir "$target" -- -C link-arg=-Wl,-rpath,@executable_path/../Frameworks
   binary="$target/release/spellbook"
 fi
 if [[ ! -f "$binary" || ! -x "$binary" ]]; then
@@ -27,6 +32,10 @@ if [[ ! -f "$binary" || ! -x "$binary" ]]; then
   exit 1
 fi
 
+if ! otool -L "$binary" | grep -F '@rpath/Sparkle.framework/' >/dev/null; then
+  echo 'This executable lacks the Sparkle updater. Run ./build.sh with just the output folder.' >&2
+  exit 1
+fi
 /usr/bin/plutil -lint "$src/Info.plist"
 mkdir -p "$out"
 mkdir "$icons"
@@ -34,10 +43,13 @@ mkdir "$icons"
 mkdir "$app"
 mkdir -p "$app/Contents/MacOS" "$app/Contents/Resources"
 cp "$src/Info.plist" "$app/Contents/"
+mkdir "$app/Contents/Frameworks"
+/usr/bin/ditto "$SPARKLE_FRAMEWORK_DIR/Sparkle.framework" "$app/Contents/Frameworks/Sparkle.framework"
 /usr/bin/install -m 755 "$binary" "$app/Contents/MacOS/Spellbook"
 /usr/bin/iconutil --convert icns "$icons" --output "$app/Contents/Resources/Spellbook.icns"
 cp "$src"/fonts/*-OFL.txt "$app/Contents/Resources/"
 mkdir "$app/Contents/Resources/Notices"
+cp "$SPARKLE_ROOT/LICENSE" "$app/Contents/Resources/Notices/SPARKLE.txt"
 cp "$src"/../notices/{DEPENDENCIES.txt,KIT-SKILLS.txt,SOURCES.md} "$app/Contents/Resources/Notices/"
 # Only published card IDs can enter the signed bundle. Personal recordings
 # live in Application Support and are never read by the packaging step.
@@ -62,5 +74,5 @@ for card in cards:
 VOICES
 fi
 /usr/bin/codesign --force --sign - --timestamp=none "$app"
-/usr/bin/codesign --verify --strict --verbose "$app"
+/usr/bin/codesign --verify --deep --strict --verbose "$app"
 printf 'Built %s\n' "$app"

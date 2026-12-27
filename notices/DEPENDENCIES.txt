@@ -1,4 +1,4 @@
-Spellbook 1.6.0 • Apple silicon
+Spellbook 1.7.0 • Apple silicon
 Third-party notices for the native build
 
 Dependency versions from native/Cargo.lock, including build-time macros in the normal dependency tree.

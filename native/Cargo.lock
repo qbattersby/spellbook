@@ -3303,7 +3303,7 @@ dependencies = [
 
 [[package]]
 name = "spellbook"
-version = "1.6.0"
+version = "1.7.0"
 dependencies = [
  "objc2 0.6.5",
  "objc2-app-kit 0.3.2",
@@ -3311,6 +3311,14 @@ dependencies = [
  "rune",
  "serde",
  "serde_json",
+ "spellbook-updater",
+]
+
+[[package]]
+name = "spellbook-updater"
+version = "0.1.0"
+dependencies = [
+ "cc",
 ]
 
 [[package]]

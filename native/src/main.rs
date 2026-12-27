@@ -15,6 +15,7 @@ mod seal;
 mod sigils;
 mod sky;
 mod ui;
+mod updates;
 
 use audio::Cue;
 use library::{Book, Mode, Picker, Shelf};
@@ -321,7 +322,10 @@ fn app() -> App<Book> {
         .color_scheme(ColorScheme::Dark)
         .titlebar(rune::Titlebar::new(ui::TITLEBAR))
         .window_options(WindowOptions::default().min_size((860.0, 565.0)))
+        .on_ready(|_| updates::start())
+        .on_quit_request(editor::quit_request)
         .menu_item(MenuItem::about("About Spellbook", about::open).id("about"))
+        .menu_item(MenuItem::new("Check for Updates…", updates::check).id("check-updates"))
         .menu_item(
             MenuItem::new("New Skill…", new_skill)
                 .menu("File")
@@ -386,6 +390,24 @@ mod interactions {
         rt.key(KeyEvent { key, mods });
         rt.frame(1.0 / 60.0);
     }
+    #[test]
+    fn update_relaunch_never_discards_a_card_draft() {
+        let mut rt = app()
+            .init(Book::default)
+            .headless_runtime((860., 565.), Env::new(true, 1.));
+        rt.frame(0.);
+        rt.click("new-skill");
+        press(&mut rt, Key::Text("Still typing".into()));
+        assert_eq!(
+            rt.request_quit(rune::QuitReason::Update),
+            rune::QuitResponse::Defer
+        );
+        rt.frame(1. / 60.);
+        assert!(rt.state.editor.is_some());
+        press(&mut rt, Key::Escape);
+        assert!(rt.find("keep-editing").is_some());
+    }
+
     #[test]
     fn picker_copy_never_reuses_hidden_field_values() {
         let mut rt = app()
@@ -709,6 +731,9 @@ mod interactions {
         rt.click("about");
         assert!(rt.state.about);
         assert!(rt.find("author").is_some());
+        for key in ["version", "check-updates", "release-notes"] {
+            assert!(rt.find(key).is_some(), "About is missing {key}");
+        }
         let rect = |key: &str| {
             rt.elements()
                 .into_iter()

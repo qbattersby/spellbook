@@ -636,6 +636,125 @@ const MOTIFS: &[(&str, &str)] = &[
     <path d="M10 14Q11 12 16 12" fill="none" stroke="#ffe9e1" stroke-width="1.6"/>
     <use xlink:href="#shine" x="6" y="21"/>"##,
     ),
+    (
+        "gatecrasher",
+        r##"
+    <path d="M12 8Q12 2 7 5 3 8 2 5 2 1 9 2 15 1 15 8Z" fill="url(#ruby)" stroke-width=".9"/>
+    <path d="M5 13C5 3 19 3 19 13L17 19 12 22 6 19Z" fill="url(#pearl)" stroke="#adfaff"/>
+    <path d="M12 7V11M4 12Q12 9 20 12L18 16 12 18 6 16Z" fill="#302253" stroke="#86aaff"/>
+    <path d="M7 13Q9 15 10.5 13M13.5 13Q15 15 17 13" stroke="#ddfcff" stroke-width="1" fill="none"/>
+    <path d="M5 17 12 20 19 17Q18 26 12 29 6 26 5 17Z" fill="url(#iris)"/>
+    <path d="M3 20H10M1.8 23H8M5 26H11" fill="none" stroke="#a1fcff" stroke-width="1.3"/>
+    <g transform="rotate(-17 22 23)">
+      <path d="M17 22 14 19M19 26 15 28M23 27 22 30M27 25 29 27M24 20Q22 15 20 16M26 20Q26 16 29 16" fill="none" stroke-width="1.4"/>
+      <ellipse cx="21" cy="23" rx="6.8" ry="5.2" fill="url(#ruby)"/>
+      <path d="M15 22Q18 20 23 22" fill="none" stroke="#60204c" stroke-width=".9"/>
+      <path d="M18 24h.1M21 25h.1M20 20h.1" stroke="#391842" stroke-width="2.1"/>
+      <circle cx="26" cy="22.5" r="4" fill="#1b173d" stroke="#ffcec6" stroke-width=".9"/>
+      <circle cx="27" cy="21.8" r="2.4" fill="white" stroke="none"/>
+      <circle cx="28" cy="21.6" r="1.35" fill="#2b1744" stroke="none"/>
+    </g>"##,
+    ),
+    (
+        "joyfolder",
+        r##"
+    <path d="M3 24V8Q3 5 6 5H12L15 9H25Q28 9 28 12V24Z" fill="url(#gold)"/>
+    <path d="M6 17 7 10 24 8 26 17Z" fill="url(#iris)" stroke="#e3caff" stroke-width=".85"/>
+    <path d="M6 16 9 10 27 12 25 17Z" fill="url(#pearl)" stroke="none"/>
+    <path d="M2 15Q2 13 5 13H28Q31 13 30 16L27 26Q26 28 23 28H7Q5 28 4 25Z" fill="url(#gold)"/>
+    <path d="M8 19Q10 15 12 19M20 19Q22 15 24 19" stroke="#4a2143" stroke-width="1.8" fill="none"/>
+    <path d="M12 21H20Q19 26 16 26 13 26 12 21Z" fill="#48153e" stroke="none"/>
+    <path d="M13.8 24.5Q16 22 18.2 24.5 16 27.5 13.8 24.5Z" fill="#ff8aa0" stroke="none"/>
+    <path d="M8 22H10M22 22H24" stroke="#eb627a" stroke-width="1.75"/>
+    <path d="M22 10C11 4 19 0 22 4 25 0 33 4 22 10Z" fill="url(#ruby)" stroke-width=".95"/>
+    <use xlink:href="#shine" x="6" y="10"/>"##,
+    ),
+    (
+        "hotchip",
+        r##"
+    <path d="M7 17Q0 12 5 5L9 10Q8 4 16 1 15 6 21 9L24 4Q31 11 24 18Z" fill="url(#ruby)" stroke="#ffaf69"/>
+    <path d="M10 14 11 9 14 11 16 6 22 13Z" fill="url(#gold)" stroke="#ffdd61"/>
+    <g fill="none" stroke-width="1.8">
+      <path d="M3 14H8M3 18H8M3 22H8M3 26H8M24 14H29M24 18H29M24 22H29M24 26H29"/>
+      <path d="M10 26V30M14 26V30M18 26V30M22 26V30"/>
+    </g>
+    <rect x="6" y="10" width="20" height="18" rx="3" fill="url(#iris)" stroke="#f9cbff"/>
+    <rect x="9" y="13" width="14" height="12" rx="1.5" fill="#201945" stroke="#7afaff" stroke-width=".95"/>
+    <path d="M16 23C3 15 14 13 16 17 18 13 29 15 16 23Z" fill="url(#ruby)" stroke="#ff9977" stroke-width=".9"/>
+    <path d="M13 17H14" stroke="#fff5df" stroke-width="1"/>
+    <use xlink:href="#shine" x="25" y="12"/>"##,
+    ),
+    (
+        "speedometer",
+        r##"
+    <path d="M2 11H13M5 15H11M1 19H12M4 23H13" stroke="#80eeff" stroke-width="1.8" fill="none"/>
+    <circle cx="18" cy="17" r="12" fill="url(#iris)"/>
+    <circle cx="18" cy="17" r="10" fill="#20153f" stroke="#272559" stroke-width="1"/>
+    <g fill="none" stroke-width="2.1">
+      <path d="M11 21Q7 15 13 10" stroke="#52ffd8"/>
+      <path d="M15 9Q18 7.8 21 9" stroke="#ffe27b"/>
+      <path d="M23 10Q29 15 25 21" stroke="#ff4d68"/>
+    </g>
+    <path d="M12 17H14M15 12 16 13.5M19.5 11 19 13" stroke="#c3d8ff" stroke-width="1" fill="none"/>
+    <path d="M15.8 20 27 12.5" fill="none" stroke="#331638" stroke-width="3"/>
+    <path d="M15.8 20 27 12.5" fill="none" stroke="#fff4b7" stroke-width="1.65"/>
+    <circle cx="18" cy="18.5" r="2.25" fill="url(#ruby)" stroke-width="1"/>
+    <rect x="13" y="22" width="10" height="2.8" rx="1.4" stroke="none" fill="#94f8ff"/>
+    <path d="M16 22V25M20 22V25" stroke="#26234b" stroke-width="1"/>
+    <use xlink:href="#shine" x="12" y="6"/>"##,
+    ),
+    (
+        "tap",
+        r##"
+    <rect x="4" y="2" width="17.5" height="28" rx="3.5" fill="url(#ice)" stroke="#c4fdff"/>
+    <rect x="6" y="4.5" width="13.5" height="22" rx="1.9" fill="#292057" stroke="none"/>
+    <path d="M11 4.5H14" stroke="#91d9ff" stroke-width="1.7"/>
+    <circle cx="13" cy="13" r="5.1" fill="url(#iris)" stroke="#dfa7ff" stroke-width="1"/>
+    <circle cx="13" cy="13" r="3" fill="#ff5279" stroke="#fff0eb" stroke-width=".9"/>
+    <path d="M24 10 27 7M25 14H30M14 21V24M9 19 7 21" stroke="#ffdc87" fill="none" stroke-width="1.7"/>
+    <path d="M23 30 20 28 12 23Q10 21 13 20L17 21 11.8 14Q10.5 10.5 14 11.8L20 18Q21 15.6 23 17L24 18Q26 17 27.5 19L29 23Q30 25 28 27Z" fill="url(#gold)" stroke="#fff3c4" stroke-width="1.1"/>
+    <path d="M20 18 22 20.5M24 18 25.7 20M17 21 19 23" stroke="#9a4b43" stroke-width="1.05" fill="none"/>
+    <path d="M22 30 29 25" stroke="#9ffffd" stroke-width="2.2"/>"##,
+    ),
+    (
+        "beanstalk",
+        r##"
+    <path d="M9 27C3 26 3 22 8 21Q11 16 16 20 22 16 24 22C31 22 30 28 25 28H9Z" fill="url(#pearl)" stroke="#c2eaff"/>
+    <path d="M14 26C23 21 9 19 15 14S21 9 18 5" stroke="#064f5b" stroke-width="5.4" fill="none"/>
+    <path d="M14 26C23 21 9 19 15 14S21 9 18 5" stroke="#65ffac" stroke-width="3.1" fill="none"/>
+    <path d="M18 8Q10 10 9 2 18 1 18 8ZM19 10Q20 2 29 4 27 12 19 10ZM14 17Q5 20 3 11 12 9 14 17ZM17 21Q20 13 28 15 26 23 17 21Z" fill="url(#mint)" stroke="#aaffc5" stroke-width="1"/>
+    <path d="M13 5 18 8M19 10 25 6M7 14 14 17M17 21 24 17" stroke="#186983" stroke-width="1.05" fill="none"/>
+    <path d="M10 10H18V12H10ZM20 12H28V14H20ZM2 18H6V20H2ZM14 22H21V24H14Z" fill="#ff62d2" stroke="none"/>
+    <path d="M3 8H7V10H3ZM13 12H20V14H13ZM8 17H15V19H8ZM25 20H30V22H25Z" fill="#64faff" stroke="none"/>
+    <use xlink:href="#shine" x="9" y="24"/>"##,
+    ),
+    (
+        "braincoin",
+        r##"
+    <circle cx="16" cy="16" r="13.5" fill="url(#gold)"/>
+    <circle cx="16" cy="16" r="11.8" stroke="#975431" stroke-width="1.3" stroke-dasharray=".5 2.35" fill="none"/>
+    <circle cx="16" cy="16" r="10.1" fill="#502956" stroke="#fff3aa" stroke-width="1"/>
+    <g stroke="#ffd7d1" stroke-width=".85">
+      <path d="M16 10Q12 7 11 12 8 12 9 16 6 19 11 21 12 25 16 22Z" fill="url(#ruby)"/>
+      <path d="M16 10Q20 7 21 12 24 12 23 16 26 19 21 21 20 25 16 22Z" fill="url(#iris)"/>
+    </g>
+    <path d="M11 12Q13 12 13 14M9 16Q12 15 12 18M11 21Q14 21 14 19M21 12Q19 12 19 14M23 16Q20 15 20 18M21 21Q18 21 18 19" stroke="#602956" stroke-width="1.2" fill="none"/>
+    <use xlink:href="#shine" x="6" y="7"/>
+    <use xlink:href="#shine" x="25" y="25"/>"##,
+    ),
+    (
+        "repeatcalendar",
+        r##"
+    <path d="M3 16A13 13 0 0 1 28 11M29 16A13 13 0 0 1 4 21" fill="none" stroke="#85fff3" stroke-width="2.5"/>
+    <path d="M25 10H31L28 15ZM1 22H7L4 17Z" fill="#85fff3" stroke="#caffff" stroke-width=".65"/>
+    <rect x="7" y="8" width="18" height="16.5" rx="2.5" fill="url(#pearl)" stroke="#f1d7ff" stroke-width=".95"/>
+    <path d="M7 13V10Q7 8 9 8H23Q25 8 25 10V13Z" fill="url(#ruby)" stroke="none"/>
+    <path d="M11 7V10M21 7V10" stroke-width="2"/>
+    <path d="M17 24 24 18V23Q24 24 23 24Z" fill="url(#iris)" stroke="none"/>
+    <path d="M17 24Q19 22 18 20 21 21 24 18" stroke="#6559b7" fill="url(#pearl)" stroke-width=".8"/>
+    <path d="M9.5 16 13.5 16.5M17 16.5 21 16M12.5 21Q14 19 16 20" fill="none" stroke="#311441" stroke-width="1.45"/>
+    <path d="M12 16.7V18M18.5 16.7V18" stroke="#311441" stroke-width="1.85"/>"##,
+    ),
 ];
 
 #[cfg(test)]

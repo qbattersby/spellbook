@@ -8,8 +8,9 @@ use crate::{
     sky::ARCADE,
     ui::{
         LABEL, TITLEBAR, button, caption, clickable, ice, ink, muted, night, panel, rule, scroll,
-        violet,
+        tab, violet,
     },
+    updates,
 };
 use rune::{El, Gradient, Transition, Tx, col, el, row, spacer, text};
 
@@ -44,7 +45,7 @@ pub fn view() -> El {
                 .child(caption("ABOUT   /   FIELD NOTES", violet()))
                 .child(
                     text("Spellbook")
-                        .font(lettering::display(55.))
+                        .font(lettering::display(47.))
                         .role("heading")
                         .level(2)
                         .color(ink())
@@ -52,12 +53,18 @@ pub fn view() -> El {
                             105.,
                             [(0., ink()), (0.65, ice()), (1., violet())],
                         )),
+                )
+                .child(
+                    text(updates::VERSION.as_str())
+                        .font(lettering::inter(14., 580.))
+                        .key("version")
+                        .color(ice()),
                 ),
         )
         .child(spacer())
         .child(seal::librarian(111.).key("librarian"))
         .child(el().w(44.));
-    let mut story = col().key("story").w_full().gap(12.);
+    let mut story = col().key("story").w_full().gap(9.);
     for line in [
         "At 3:07 a.m. a tiny skull crawled out of the USB hub, dropped a warm penny on the desk and said, “Your checkout button works twice.”",
         "I told him the tests were green. He clicked twice. Two identical kayaks arrived on Thursday. I live nowhere near a lake.",
@@ -85,20 +92,51 @@ pub fn view() -> El {
                 .color(ice()),
         )
         .child(text("battersby.ca").font(LABEL).color(muted()))
-        .child(icon("external", 15., ice()))
         .on_press(|s: &mut Book, tx: &mut Tx| {
             if tx.open_url(CREDIT).is_err() {
                 close(s, tx);
                 s.notice = "Couldn’t open battersby.ca";
             }
         });
+    let mut actions = row()
+        .key("updates")
+        .w_full()
+        .center_y()
+        .gap(8.)
+        .child(tab("check-updates", "Check for Updates…", true).on_press(updates::check))
+        .child(button("release-notes", "What’s New").on_press(updates::notes))
+        .child(spacer())
+        .child(
+            text(updates::status())
+                .key("update-status")
+                .font(LABEL)
+                .color(muted()),
+        );
+    if let Some(enabled) = updates::daily() {
+        actions = actions.child(
+            tab(
+                "daily-checks",
+                if enabled {
+                    "Daily checks on"
+                } else {
+                    "Daily checks off"
+                },
+                enabled,
+            )
+            .border(1., crate::ui::line())
+            .help("Check for releases once a day. You choose when to install.")
+            .on_press(updates::toggle_daily),
+        );
+    }
     let content = col()
         .w_full()
         .grow(1.)
         .min_h(0.)
         .px(21.)
-        .py(14.)
-        .gap(12.)
+        .py(10.)
+        .gap(8.)
+        .child(actions)
+        .child(rule())
         .child(scroll("about-scroll").child(story))
         .child(rule())
         .child(
@@ -116,8 +154,8 @@ pub fn view() -> El {
         .key("about-dialog")
         .role("dialog")
         .label("About Spellbook")
-        .w(680.)
-        .h(496.)
+        .w(722.)
+        .h(504.)
         .padding(6.)
         .radius(17.)
         .fill(panel())

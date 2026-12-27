@@ -51,11 +51,13 @@ pub fn open(s: &mut Book, tx: &mut Tx) {
         pair: Some(pair),
         ..Editor::default()
     });
+    crate::updates::editing(true);
     tx.focus("term-title", true);
 }
 
 pub fn open_skill(s: &mut Book, tx: &mut Tx) {
     s.editor = Some(Editor::default());
+    crate::updates::editing(true);
     tx.focus("term-title", true);
 }
 
@@ -78,10 +80,16 @@ pub fn edit(s: &mut Book, tx: &mut Tx) {
         check: practice(&card.check, DEFAULT_CHECK),
         ..Editor::default()
     });
+    crate::updates::editing(true);
     tx.focus("term-title", true);
 }
 
 impl Editor {
+    pub fn update_warning(&mut self) {
+        self.page = Page::Form;
+        self.error = "Save or close this card before updating.";
+    }
+
     fn is_skill(&self) -> bool {
         self.pair.is_none()
     }
@@ -161,8 +169,21 @@ impl Editor {
     }
 }
 
+pub fn quit_request(s: &mut Book, tx: &mut Tx) -> rune::QuitResponse {
+    if let Some(editor) = &mut s.editor
+        && editor.changed(&s.cards[s.selection])
+    {
+        editor.page = Page::Form;
+        editor.error = "Save or discard this draft before quitting.";
+        tx.cancel_quit();
+        return rune::QuitResponse::Defer;
+    }
+    rune::QuitResponse::Quit
+}
+
 fn discard(s: &mut Book, tx: &mut Tx) {
     if let Some(e) = s.editor.take() {
+        crate::updates::editing(false);
         tx.focus(
             match (e.is_skill(), e.id.is_some()) {
                 (true, true) => "edit-skill",
@@ -198,6 +219,7 @@ fn complete(s: &mut Book, tx: &mut Tx, result: Result<(), &'static str>) {
     match result {
         Ok(()) => {
             s.editor = None;
+            crate::updates::editing(false);
             s.audio.cue(Cue::Save);
             tx.focus("copy", true);
             reveal(s, tx);

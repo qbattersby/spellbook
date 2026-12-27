@@ -3,9 +3,9 @@
   <h1>Spellbook</h1>
   <p><strong>A native macOS prompt library for people who have already tried “please.”</strong></p>
   <p>
-    <a href="https://github.com/qbattersby/spellbook/releases/download/v1.6.0/Spellbook-1.6.0-macOS-arm64.zip"><strong>Download for Apple silicon</strong></a> ·
+    <a href="https://github.com/qbattersby/spellbook/releases/download/v1.7.0/Spellbook-1.7.0-macOS-arm64.zip"><strong>Download for Apple silicon</strong></a> ·
     <a href="https://github.com/qbattersby/spellbook/releases/download/v1.5.0/Spellbook-1.5.0-Tour.mp4">Watch the original 29-second tour with sound</a> ·
-    <a href="https://github.com/qbattersby/spellbook/releases/download/v1.6.0/Spellbook-1.6.0-Browser.zip">Get the browser edition</a>
+    <a href="https://github.com/qbattersby/spellbook/releases/download/v1.7.0/Spellbook-1.7.0-Browser.zip">Get the browser edition</a>
   </p>
 </div>
 
@@ -96,11 +96,17 @@ The [skill index](https://skills.kitlangton.com/llms.txt) lists the source files
 
 ## Installation and emergency exorcism
 
-1. Download the [Apple silicon ZIP](https://github.com/qbattersby/spellbook/releases/download/v1.6.0/Spellbook-1.6.0-macOS-arm64.zip), unzip it and drag **Spellbook.app** to **Applications**.
-2. This build is ad hoc signed and has no Apple notarization. macOS may block the first launch. Check the [release checksums](https://github.com/qbattersby/spellbook/releases/download/v1.6.0/SHA256SUMS.txt) and read [Apple’s guidance on opening apps](https://support.apple.com/en-us/102445) before deciding whether to open it.
+1. Download the [Apple silicon ZIP](https://github.com/qbattersby/spellbook/releases/download/v1.7.0/Spellbook-1.7.0-macOS-arm64.zip), unzip it and drag **Spellbook.app** to **Applications**. You’ll need macOS 12 or later.
+2. This build is ad hoc signed and has no Apple notarization. macOS may block the first launch. Check the [release checksums](https://github.com/qbattersby/spellbook/releases/download/v1.7.0/SHA256SUMS.txt) and read [Apple’s guidance on opening apps](https://support.apple.com/en-us/102445) before deciding whether to open it.
 3. Sound starts on. Music starts off. The first time a disembodied voice announces **Boof the Cache** in a meeting, press **⇧⌘M**.
 
-**Motion note** — The native app plays fast zooms, bursts and lightning even when macOS Reduce Motion is on. The [lighter browser edition](https://github.com/qbattersby/spellbook/releases/download/v1.6.0/Spellbook-1.6.0-Browser.zip) runs offline on other platforms too. Unzip it and open `index.html` for the catalog, practice cards and browser-local bookmarks. Everyday, By task, Recent, prompt fields, the editor, the skill reader, animated creatures and audio live in the Mac app.
+### Is this skull current?
+
+Click the **Spellbook** wordmark or choose **About Spellbook** in the app menu. The version and build sit right under the name. **What’s New** opens the release notes for that version. **Check for Updates…** checks GitHub for a newer release. You can also run it straight from the app menu.
+
+If you’re on 1.6 or earlier, install the Mac app once by hand. From 1.7 onward, turn on **Daily checks** in About to get a heads-up when a new build lands. You choose when to install and relaunch. Save or close any open card first. Sparkle verifies the signed feed and download. Your cards and recordings stay on your Mac.
+
+**Motion note** — The native app plays fast zooms, bursts and lightning even when macOS Reduce Motion is on. The [lighter browser edition](https://github.com/qbattersby/spellbook/releases/download/v1.7.0/Spellbook-1.7.0-Browser.zip) runs offline on other platforms too. Unzip it and open `index.html` for the catalog, practice cards and browser-local bookmarks. Everyday, By task, Recent, prompt fields, the editor, the skill reader, animated creatures and audio live in the Mac app.
 
 | Keys | What happens |
 | --- | --- |
@@ -126,11 +132,21 @@ out="$(mktemp -d)"
 open "$out/Spellbook.app"
 ```
 
-The build script creates a locally signed app in a fresh directory. It leaves your installed copy alone. With all eight matching skills installed, use `cargo test --locked --release -- --include-ignored` to exercise the full reader as well.
+The build script downloads and checks the pinned Sparkle archive, then creates a locally signed app in a fresh directory. A plain Cargo build links to the latest release for manual downloads. It leaves your installed copy alone. With all eight matching skills installed, use `cargo test --locked --release -- --include-ignored` to exercise the full reader as well.
 
 Run `"$out/Spellbook.app/Contents/MacOS/Spellbook" --check-voices` to decode the bundled and personal recordings without playing them. This exits nonzero for missing or unreadable clips, including personal cards that would use speech fallback.
 
 [The catalog](catalog.js) feeds both editions. The [creatures](native/src/familiars.rs), [crests](native/src/crests.rs) and [soundtrack](native/src/audio.rs) are made in code. See [sources and credits](notices/SOURCES.md) for the original collection, voices, fonts and dependency notices.
+
+### Shipping the next Mac update
+
+On the release Mac, use Python 3.11 or later and the existing Sparkle signing key in Keychain. Run these steps from the repository root. Use a higher version and build number each time.
+
+1. Run `python3 native/release.py bump 1.7.1 11` with the next version and build. Review the diff, test and commit on `main`.
+2. Run `python3 native/release.py prepare --notes /absolute/path/notes.md --out /absolute/path/new-release` using a fresh directory outside the checkout. Inspect the notes, both ZIPs, signed appcast and checksums.
+3. Run `python3 native/release.py publish --out /absolute/path/new-release` to push the commit and annotated tag together, publish the GitHub release and verify all four downloads and the latest update feed.
+
+Keep the signing key private. Existing installations trust its public key in `Info.plist`.
 
 ---
 
