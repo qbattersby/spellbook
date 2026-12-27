@@ -43,16 +43,8 @@ pub(crate) fn line() -> Color {
     hex("#2a3b59").unwrap()
 }
 
-fn topic_color(topic: &str) -> Color {
-    hex(match topic {
-        "Refactor" => "#84d8ff",
-        "Review" => "#c6acff",
-        "Debug" => "#86a6ff",
-        "Write" => "#dbafff",
-        "Explain" => "#a6bbff",
-        _ => "#92a0ff",
-    })
-    .unwrap()
+fn gold() -> Color {
+    hex("#ffdb8b").unwrap()
 }
 
 pub(crate) fn caption(label: impl Into<String>, color: Color) -> El {
@@ -132,7 +124,7 @@ fn sidebar(s: &Book, width: f32) -> El {
                 .key("filter")
                 .label("Find a term or skill")
                 .single_line()
-                .placeholder("Search the library", muted())
+                .placeholder("Find a task or card", muted())
                 .color(ink())
                 .grow(1.0)
                 .shrink()
@@ -167,18 +159,63 @@ fn sidebar(s: &Book, width: f32) -> El {
         ));
     }
 
-    let mut shelves = row().w_full().justify_between().gap(2.0);
+    let mut collections = row().w_full().gap(8.);
+    for (shelf, key, name, glyph, tint, help) in [
+        (
+            Shelf::Saved,
+            "Saved",
+            "Everyday",
+            "favourited",
+            gold(),
+            "Favourite cards  ⌘3",
+        ),
+        (
+            Shelf::Recent,
+            "Recent",
+            "Recent",
+            "recent",
+            violet(),
+            "Recently copied  ⌘5",
+        ),
+    ] {
+        let active = s.shelf == shelf;
+        let count = s.results(shelf).len();
+        collections = collections.child(
+            clickable(key, format!("{name}, {count} cards"))
+                .help(help)
+                .grow(1.)
+                .h(38.)
+                .center()
+                .gap(7.)
+                .border(1., if active { tint.alpha(0.56) } else { line() })
+                .fill(if active { tint.alpha(0.13) } else { panel() })
+                .child(icon(glyph, 16., tint))
+                .child(
+                    text(name)
+                        .font(inter(14., 600.))
+                        .color(if active { tint } else { ink() }),
+                )
+                .child(text(count.to_string()).font(LABEL).color(if active {
+                    tint
+                } else {
+                    muted()
+                }))
+                .on_press(move |s: &mut Book, tx: &mut Tx| show_shelf(s, shelf, tx)),
+        );
+    }
+    let mut shelves = row().w_full().justify_between().gap(2.);
     for (shelf, name, shortcut) in [
-        (Shelf::Skills, "Skills", "⌘1"),
-        (Shelf::Terms, "Terms", "⌘2"),
-        (Shelf::Saved, "Saved", "⌘3"),
+        (Shelf::Tasks, "By task", "Personal workflows by task  ⌘4"),
+        (Shelf::Skills, "Skills", "All skills  ⌘1"),
+        (Shelf::Terms, "Terms", "Forbidden terms  ⌘2"),
     ] {
         let label = format!("{}  {}", name, s.results(shelf).len());
-        shelves = shelves.child(tab(name, &label, s.shelf == shelf).help(shortcut).on_press(
-            move |s: &mut Book, tx: &mut Tx| {
-                show_shelf(s, shelf, tx);
-            },
-        ));
+        shelves = shelves.child(
+            tab(name, &label, s.shelf == shelf)
+                .px(7.)
+                .help(shortcut)
+                .on_press(move |s: &mut Book, tx: &mut Tx| show_shelf(s, shelf, tx)),
+        );
     }
     let mut list = col()
         .key("cards")
@@ -189,10 +226,11 @@ fn sidebar(s: &Book, width: f32) -> El {
         .gap(3.0);
     let visible = s.results(s.shelf);
     if visible.is_empty() {
-        let msg = if s.shelf == Shelf::Saved && s.saved.is_empty() {
-            "Use Save to keep a card here."
-        } else {
-            "No matches. Try another search."
+        let msg = match s.shelf {
+            Shelf::Saved if s.search.text.is_empty() => "Star a card to keep it here.",
+            Shelf::Recent if s.search.text.is_empty() => "Your last 12 copies appear here.",
+            Shelf::Tasks if s.search.text.is_empty() => "Add a personal skill to get started.",
+            _ => "No matches. Try another search.",
         };
         list = list.child(
             text(msg)
@@ -203,63 +241,117 @@ fn sidebar(s: &Book, width: f32) -> El {
                 .padding(12.0),
         );
     }
+    let mut last_group = None;
     for i in visible {
         let c = &s.cards[i];
         let selected = i == s.selection;
-        let label_color = if selected {
-            ink()
-        } else {
-            hex("#cbd8ed").unwrap()
-        };
-        let symbol = if s.saved.contains(&c.id) {
-            "bookmarked"
-        } else {
-            &c.topic
-        };
-        let tint = if selected || s.saved.contains(&c.id) {
-            violet()
-        } else {
-            topic_color(&c.topic)
-        };
-        list = list.child(
-            clickable(format!("card-{i}"), c.title.clone())
-                .role("option")
-                .focus_selected(selected)
+        let marked = s.saved.contains(&c.id);
+        if s.shelf == Shelf::Tasks && last_group != Some(c.category()) {
+            last_group = Some(c.category());
+            list = list.child(
+                row()
+                    .center_y()
+                    .gap(9.)
+                    .w_full()
+                    .px(6.)
+                    .py(8.)
+                    .child(
+                        caption(c.category().to_uppercase(), violet())
+                            .truncate()
+                            .shrink(),
+                    )
+                    .child(el().grow(1.).h(1.).fill(line())),
+            );
+        }
+        let mut name = col().grow(1.).shrink().gap(2.).child(
+            text(c.title.clone())
+                .font(inter(14., if selected { 620. } else { 500. }))
+                .color(if selected {
+                    ink()
+                } else {
+                    hex("#d4e2f6").unwrap()
+                })
                 .w_full()
+                .wrap(),
+        );
+        let subtitle = if !c.action.is_empty() {
+            Some(c.action.as_str())
+        } else if matches!(s.shelf, Shelf::Saved | Shelf::Recent) {
+            Some(c.category())
+        } else {
+            None
+        };
+        if let Some(label) = subtitle {
+            name = name.child(
+                text(label.to_owned())
+                    .font(inter(12., 460.))
+                    .color(if selected { ice() } else { muted() })
+                    .truncate()
+                    .w_full(),
+            );
+        }
+        let item = clickable(format!("card-{i}"), c.title.clone())
+            .role("option")
+            .focus_selected(selected)
+            .grow(1.)
+            .shrink()
+            .center_y()
+            .gap(9.)
+            .px(7.)
+            .py(8.)
+            .child(crate::sigils::badge(c, selected))
+            .child(name)
+            .on_press(move |s: &mut Book, tx: &mut Tx| {
+                if i != s.selection {
+                    s.audio.cue(Cue::Page);
+                }
+                s.choose(i);
+                announce(s);
+                reveal(s, tx);
+            });
+        let action = if marked {
+            "Remove from Everyday"
+        } else {
+            "Add to Everyday"
+        };
+        let star = clickable(format!("star-{i}"), format!("{action} · {}", c.title))
+            .help(action)
+            .size(30., 32.)
+            .center()
+            .child(icon(
+                if marked { "favourited" } else { "favourite" },
+                16.,
+                if marked { gold() } else { muted().alpha(0.72) },
+            ))
+            .on_press(move |s: &mut Book, tx: &mut Tx| {
+                let current = s.selection;
+                s.toggle_favourite(i);
+                s.audio.cue(Cue::Bookmark);
+                if s.selection != current {
+                    reveal(s, tx);
+                }
+            });
+        list = list.child(
+            row()
+                .w_full()
+                .radius(9.)
                 .center_y()
-                .gap(10.0)
-                .px(11.0)
-                .py(11.0)
+                .px(2.)
                 .fill(if selected {
                     hex("#1b3055").unwrap()
                 } else {
                     Color::TRANSPARENT
                 })
                 .border(
-                    1.0,
+                    1.,
                     if selected {
                         hex("#4675b5").unwrap()
                     } else {
                         Color::TRANSPARENT
                     },
                 )
-                .child(icon(symbol, 17., tint))
-                .child(
-                    text(c.title.clone())
-                        .font(inter(15., if selected { 550. } else { 400. }))
-                        .color(label_color)
-                        .grow(1.)
-                        .shrink()
-                        .wrap(),
-                )
-                .on_press(move |s: &mut Book, tx: &mut Tx| {
-                    if i != s.selection {
-                        s.audio.cue(Cue::Page);
-                    }
-                    s.choose(i);
-                    announce(s);
-                    reveal(s, tx);
-                }),
+                .child(item)
+                .child(star),
         );
     }
 
@@ -268,11 +360,12 @@ fn sidebar(s: &Book, width: f32) -> El {
         .w(width)
         .h_full()
         .min_h(0.0)
-        .gap(13.0)
+        .gap(10.)
         .child(filter)
+        .child(collections)
         .child(shelves)
         .child(rule())
-        .child(scroll("library").child(list));
+        .child(scroll("library").scroll_edge_fade(10.).child(list));
     if s.audio.music_failed {
         rail = rail.child(
             text("Music couldn’t start. Toggle Music to retry.")
@@ -366,6 +459,63 @@ fn reading_tabs(s: &Book) -> El {
     modes
 }
 
+fn prompt_fields(s: &Book) -> El {
+    let mut fields = row().key("context").w_full().center_y().gap(8.);
+    for (key, name, field, width) in [
+        ("project", "Project", &s.context.project, 2.),
+        ("task", "Task", &s.context.task, 3.),
+    ] {
+        let project = key == "project";
+        let placeholder = if project {
+            "Project or site"
+        } else {
+            "Task, ticket or request"
+        };
+        let input = text_input(field, BODY)
+            .key(key)
+            .label(format!("{name} for this copy"))
+            .single_line()
+            .placeholder(placeholder, muted())
+            .help("Optional · used for this card only")
+            .w(0.)
+            .grow(width)
+            .shrink()
+            .h(37.)
+            .py(8.)
+            .px(11.)
+            .radius(8.)
+            .fill(night())
+            .border(1., line())
+            .focus_border(ice())
+            .color(ink())
+            .on_edit(move |s: &mut Book| {
+                if project {
+                    &mut s.context.project
+                } else {
+                    &mut s.context.task
+                }
+            })
+            .on_input_change(|s: &mut Book, _| s.notice = "")
+            .on_submit(move |_: &mut Book, tx: &mut Tx| {
+                tx.focus(if project { "task" } else { "copy" }, true)
+            });
+        fields = fields.child(input);
+    }
+    if !s.context.project.text.is_empty() || !s.context.task.text.is_empty() {
+        fields = fields.child(
+            button("reset-fields", "Clear")
+                .label("Clear prompt fields")
+                .on_press(|s: &mut Book, tx: &mut Tx| {
+                    s.context.project = Default::default();
+                    s.context.task = Default::default();
+                    s.notice = "";
+                    tx.focus("project", true);
+                }),
+        );
+    }
+    fields
+}
+
 fn reading(s: &Book, layout: &Layout) -> El {
     let short = layout.short;
     if let Some(raw) = &s.full_skill {
@@ -379,20 +529,27 @@ fn reading(s: &Book, layout: &Layout) -> El {
     let card = &s.cards[s.selection];
     let practice = s.mode != Mode::Prompt;
     let mut content = col().key("reading").gap(10.).w_full();
+    if !practice && (card.is_custom() || s.context.expanded) {
+        content = content.child(prompt_fields(s));
+    }
     if !short || s.mode != Mode::Answer {
         content = content.child(
-            text(card.display_prompt(s.mode, s.client))
-                .color(ink())
-                .key(format!("quote-{}", s.selection))
-                .transition(arrival())
-                .font(if practice || short {
-                    lettering::body(17., 25.)
-                } else {
-                    lettering::body(19., 29.)
-                })
-                .w_full()
-                .wrap()
-                .selectable(true),
+            text(if practice {
+                card.display_prompt(s.mode, s.client)
+            } else {
+                s.context.preview(card, s.client)
+            })
+            .color(ink())
+            .key(format!("quote-{}", s.selection))
+            .transition(arrival())
+            .font(if practice || short || card.prompt.len() > 400 {
+                lettering::body(17., 25.)
+            } else {
+                lettering::body(19., 29.)
+            })
+            .w_full()
+            .wrap()
+            .selectable(true),
         );
     }
     if practice {
@@ -479,20 +636,20 @@ fn actions(s: &Book, small: bool) -> El {
         clickable(
             "save",
             if marked {
-                "Remove bookmark"
+                "Remove from Everyday"
             } else {
-                "Save card"
+                "Add to Everyday"
             },
         )
-        .help("Toggle bookmark  ⌘B")
+        .help("Toggle Everyday favourite  ⌘B")
         .size(34., 34.)
         .center()
         .fill(night().alpha(0.74))
         .border(1., violet().alpha(0.33))
         .child(icon(
-            if marked { "bookmarked" } else { "bookmark" },
-            17.,
-            violet(),
+            if marked { "favourited" } else { "favourite" },
+            18.,
+            if marked { gold() } else { muted() },
         ))
         .on_press(bookmark),
     );
@@ -519,12 +676,14 @@ fn panorama(s: &Book, layout: &Layout) -> El {
     let card = &s.cards[s.selection];
     let kind = if card.pair.is_some() {
         "FORBIDDEN TERM"
+    } else if card.is_custom() {
+        "WORKFLOW"
     } else {
         "AGENT SKILL"
     };
     let practice = s.mode != Mode::Prompt;
     let condensed = layout.short || practice;
-    let actions = actions(s, false);
+    let actions = actions(s, layout.compact);
     if layout.short && practice {
         // A single-row banner leaves room for multiline code and its answer.
         let width = layout.stage_width * 0.43;
@@ -556,15 +715,23 @@ fn panorama(s: &Book, layout: &Layout) -> El {
         .center_y()
         .gap(9.)
         .child(icon(&card.topic, 16., violet()))
-        .child(caption(
-            format!("{}  /  {}", kind, card.topic.to_uppercase()),
-            violet(),
-        ))
+        .child(
+            caption(
+                format!("{}  /  {}", kind, card.category().to_uppercase()),
+                violet(),
+            )
+            .shrink()
+            .truncate(),
+        )
         .child(spacer())
         .child(actions);
     let term = card.shelf() == Shelf::Terms;
     let height = if practice {
         133.
+    } else if card.is_custom() && layout.short {
+        157.
+    } else if card.is_custom() {
+        252.
     } else if layout.short {
         184.
     } else {
@@ -572,6 +739,10 @@ fn panorama(s: &Book, layout: &Layout) -> El {
     };
     let side = if practice {
         80.
+    } else if card.is_custom() && layout.short {
+        100.
+    } else if card.is_custom() {
+        174.
     } else if layout.short {
         126.
     } else if layout.compact {
@@ -591,6 +762,10 @@ fn panorama(s: &Book, layout: &Layout) -> El {
             width - 5.,
             if practice {
                 64.
+            } else if card.is_custom() && layout.short {
+                88.
+            } else if card.is_custom() {
+                102.
             } else if layout.short {
                 106.
             } else {
@@ -643,33 +818,53 @@ fn controls(s: &Book, layout: &Layout) -> El {
     };
     let copied = s.notice == "Copied to clipboard";
     let results = s.results(s.shelf);
-    let mut bar = row()
-        .w_full()
-        .center_y()
-        .gap(10.)
-        .child(
-            clickable("copy", label)
-                .center()
-                .gap(10.)
-                .h(43.)
-                .px(16.)
-                .linear_gradient(
-                    1.57,
-                    [(0., hex("#82dbff").unwrap()), (1., hex("#adafff").unwrap())],
-                )
-                .hover_fill(ice().brightness(1.10))
-                .press_fill(ice().brightness(0.86))
-                .shadow(3., 13., ice().alpha(0.09))
-                .child(icon(if copied { "check" } else { "copy" }, 17., night()))
-                .child(
-                    text(if copied { "Copied" } else { label })
-                        .font(inter(14., 600.))
-                        .color(night()),
-                )
-                .child(text("⇧⌘C").font(LABEL).color(night().alpha(0.67)))
-                .on_press(copy),
-        )
-        .child(spacer());
+    let mut bar = row().w_full().center_y().gap(10.).child(
+        clickable("copy", label)
+            .center()
+            .gap(10.)
+            .h(43.)
+            .px(16.)
+            .linear_gradient(
+                1.57,
+                [(0., hex("#82dbff").unwrap()), (1., hex("#adafff").unwrap())],
+            )
+            .hover_fill(ice().brightness(1.10))
+            .press_fill(ice().brightness(0.86))
+            .shadow(3., 13., ice().alpha(0.09))
+            .child(icon(if copied { "check" } else { "copy" }, 17., night()))
+            .child(
+                text(if copied { "Copied" } else { label })
+                    .font(inter(14., 600.))
+                    .color(night()),
+            )
+            .child(text("⇧⌘C").font(LABEL).color(night().alpha(0.67)))
+            .on_press(copy),
+    );
+    if s.mode == Mode::Prompt && s.full_skill.is_none() && !s.cards[s.selection].is_custom() {
+        bar = bar.child(
+            tab(
+                "fill",
+                if s.context.expanded {
+                    "Clear fields"
+                } else {
+                    "Add fields"
+                },
+                s.context.expanded,
+            )
+            .help("Add a project and task to the prompt")
+            .on_press(|s: &mut Book, tx: &mut Tx| {
+                if s.context.expanded {
+                    s.context = Default::default();
+                } else {
+                    s.context.expanded = true;
+                    tx.focus("project", true);
+                }
+                s.notice = "";
+                tx.scroll_to_instant("page", 0., 0.);
+            }),
+        );
+    }
+    bar = bar.child(spacer());
     if let Some(pos) = results.iter().position(|&i| i == s.selection) {
         bar = bar.child(caption(
             format!("{:02}  /  {:02}", pos + 1, results.len()),
@@ -761,7 +956,28 @@ fn controls(s: &Book, layout: &Layout) -> El {
 
 fn detail(s: &Book, layout: &Layout) -> El {
     if s.results(s.shelf).is_empty() {
-        let empty = s.shelf == Shelf::Saved && s.saved.is_empty();
+        let (glyph, heading, message) = match s.shelf {
+            Shelf::Saved if s.search.text.is_empty() => (
+                "favourite",
+                "Your everyday favourites",
+                "Press ⌘B on a card to add it here.",
+            ),
+            Shelf::Recent if s.search.text.is_empty() => (
+                "recent",
+                "No recent cards yet",
+                "Copy a prompt to start your history.",
+            ),
+            Shelf::Tasks if s.search.text.is_empty() => (
+                "brand",
+                "Your personal workflows",
+                "Create a skill with ⇧⌘N to start a collection.",
+            ),
+            _ => (
+                "search",
+                "No matching cards",
+                "Try a shorter phrase or search all cards with ⌘K.",
+            ),
+        };
         return col()
             .grow(1.)
             .shrink()
@@ -771,27 +987,13 @@ fn detail(s: &Book, layout: &Layout) -> El {
             .border(1., line())
             .center()
             .gap(18.)
-            .child(icon(
-                if empty { "bookmark" } else { "search" },
-                32.,
-                violet(),
-            ))
-            .child(
-                text(if empty {
-                    "No saved cards yet"
-                } else {
-                    "No matching cards"
-                })
-                .font(lettering::display(30.))
-                .color(ink()),
-            )
+            .child(icon(glyph, 32., violet()))
+            .child(text(heading).font(lettering::display(30.)).color(ink()))
             .child(
                 text(if !s.notice.is_empty() {
                     s.notice
-                } else if empty {
-                    "Bookmark a favorite with ⌘B."
                 } else {
-                    "Try a shorter phrase or search all cards with ⌘K."
+                    message
                 })
                 .key("empty-message")
                 .role("status")
@@ -806,11 +1008,7 @@ fn detail(s: &Book, layout: &Layout) -> El {
             );
     }
     let full = s.full_skill.is_some();
-    let page = if full {
-        scroll("page").scroll_edge_fade(12.)
-    } else {
-        scroll("page")
-    };
+    let page = scroll("page").scroll_edge_fade(16.);
     let content = col()
         .w_full()
         .grow(1.)
@@ -982,7 +1180,7 @@ pub fn view(s: &Book, cx: &mut Cx<Book>) -> El {
     let compact = width < 1000.;
     let short = cx.window_height() < 723.;
     let margin = if compact || short { 14. } else { 20. };
-    let rail = if compact { 263. } else { 294. };
+    let rail = if compact { 263. } else { 300. };
     let layout = Layout {
         compact,
         short,
@@ -1009,7 +1207,7 @@ pub fn view(s: &Book, cx: &mut Cx<Book>) -> El {
     if s.about {
         root = root.child(about::view());
     } else if s.editor.is_some() {
-        root = root.child(editor::view(s));
+        root = root.child(editor::view(s, cx.window_height()));
     } else if let Some(p) = s.picker.as_ref() {
         root = root.child(palette(s, p));
     }
@@ -1033,22 +1231,29 @@ fn palette(s: &Book, p: &crate::library::Picker) -> El {
                 } else {
                     Color::TRANSPARENT
                 })
-                .child(icon(&card.topic, 17., topic_color(&card.topic)))
+                .child(crate::sigils::badge(card, pos == p.index))
                 .child(
                     text(card.title.clone())
                         .font(BODY)
                         .color(ink())
                         .grow(1.)
+                        .shrink()
                         .truncate(),
                 )
-                .child(caption(
-                    if card.pair.is_some() {
-                        card.topic.to_uppercase()
-                    } else {
-                        "SKILL".to_owned()
-                    },
-                    muted(),
-                ))
+                .child(
+                    caption(
+                        if !card.action.is_empty() {
+                            card.action.to_uppercase()
+                        } else if card.pair.is_some() || card.is_custom() {
+                            card.category().to_uppercase()
+                        } else {
+                            "SKILL".to_owned()
+                        },
+                        muted(),
+                    )
+                    .shrink()
+                    .truncate(),
+                )
                 .on_press(move |s: &mut Book, tx: &mut Tx| {
                     if let Some(p) = &mut s.picker {
                         p.index = pos;
@@ -1093,7 +1298,7 @@ fn palette(s: &Book, p: &crate::library::Picker) -> El {
                 .key("lookup")
                 .single_line()
                 .autofocus()
-                .placeholder("Search every skill and forbidden term…", muted())
+                .placeholder("Search by task, skill or term…", muted())
                 .color(ink())
                 .label("Quick search")
                 .w_full()

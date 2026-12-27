@@ -12,6 +12,7 @@ mod lettering;
 mod library;
 mod monsters;
 mod seal;
+mod sigils;
 mod sky;
 mod ui;
 
@@ -59,6 +60,9 @@ fn step(s: &mut Book, delta: isize, tx: &mut Tx) {
     if s.selection != prior {
         s.audio.cue(Cue::Page);
         announce(s);
+        if !s.search.focused {
+            tx.focus(format!("card-{}", s.selection), true);
+        }
     }
     reveal(s, tx);
 }
@@ -113,6 +117,8 @@ fn accept(book: &mut Book, tx: &mut Tx) {
     if let Some(&index) = picker.hits(&book.cards).get(picker.index) {
         book.picker = None;
         book.full_skill = None;
+        // The picker previews the unfilled template, even for the current card.
+        book.context = Default::default();
         book.jump(index);
         book.audio.cue(Cue::Page);
         announce(book);
@@ -132,17 +138,24 @@ fn copy(book: &mut Book, tx: &mut Tx) {
     if book.results(book.shelf).is_empty() {
         return;
     }
-    let value = book
-        .full_skill
-        .clone()
-        .unwrap_or_else(|| book.cards[book.selection].payload(book.mode, book.client));
-    tx.copy_then(value, |s: &mut Book, result, _| {
-        s.notice = if result.is_ok() {
+    let card = &book.cards[book.selection];
+    let id = card.id.clone();
+    let value = match (&book.full_skill, book.mode) {
+        (Some(raw), _) => raw.clone(),
+        (None, Mode::Prompt) => book.context.preview(card, book.client),
+        _ => card.payload(book.mode, book.client),
+    };
+    tx.copy_then(value, move |s: &mut Book, result, tx| {
+        if result.is_ok() {
             s.audio.cue(Cue::Copy);
-            "Copied to clipboard"
+            s.notice = "Copied to clipboard";
+            s.used(id);
+            if s.shelf == Shelf::Recent {
+                tx.scroll_to_instant("library", 0., 0.);
+            }
         } else {
-            "Copy failed · select the text"
-        };
+            s.notice = "Copy failed · select the text";
+        }
     });
 }
 
@@ -235,15 +248,30 @@ fn keys(s: &mut Book, ev: &KeyEvent, tx: &mut Tx) -> bool {
             Mode::Prompt
         };
         set_mode(s, next, tx);
-    } else if pressed("mod+1") || pressed("mod+2") || pressed("mod+3") {
+    } else if pressed("mod+1")
+        || pressed("mod+2")
+        || pressed("mod+3")
+        || pressed("mod+4")
+        || pressed("mod+5")
+    {
         let shelf = if pressed("mod+1") {
             Shelf::Skills
         } else if pressed("mod+2") {
             Shelf::Terms
+        } else if pressed("mod+4") {
+            Shelf::Tasks
+        } else if pressed("mod+5") {
+            Shelf::Recent
         } else {
             Shelf::Saved
         };
         show_shelf(s, shelf, tx);
+    } else if s.context.task.focused || s.context.project.focused {
+        if pressed("escape") {
+            tx.focus("copy", true);
+        } else {
+            return false;
+        }
     } else if pressed("escape") && !s.search.text.is_empty() {
         s.search.replace_text("");
         s.refresh();
@@ -260,6 +288,10 @@ fn app() -> App<Book> {
     lettering::register();
     let spec: AppSpec<Book> = AppSpec {
         scenes: &[
+            ("tasks", |s| {
+                s.shelf = Shelf::Tasks;
+                s.refresh();
+            }),
             ("practice", |s| s.mode = Mode::Answer),
             ("terms", |s| s.jump(0)),
             ("about", |s| s.about = true),
@@ -331,6 +363,12 @@ fn app() -> App<Book> {
 }
 
 fn main() {
+    if std::env::args_os().nth(1).as_deref() == Some(std::ffi::OsStr::new("--check-voices")) {
+        if !announcer::check_recordings() {
+            std::process::exit(1);
+        }
+        return;
+    }
     rune::prewarm_gpu();
     app().run();
 }
@@ -348,6 +386,119 @@ mod interactions {
         rt.key(KeyEvent { key, mods });
         rt.frame(1.0 / 60.0);
     }
+    #[test]
+    fn picker_copy_never_reuses_hidden_field_values() {
+        let mut rt = app()
+            .init(Book::default)
+            .headless_runtime((860., 565.), Env::new(true, 1.));
+        let clipboard = rune::clipboard::memory();
+        rt.use_clipboard(&clipboard);
+        rt.frame(0.);
+        rt.click("fill");
+        press(&mut rt, Key::Text("Hidden value".into()));
+        press(&mut rt, Key::Command('k'));
+        press(&mut rt, Key::Text(CARDS[0].title.clone()));
+        rt.key(KeyEvent {
+            key: Key::Command('c'),
+            mods: Mods {
+                cmd: true,
+                shift: true,
+                ..Mods::default()
+            },
+        });
+        rt.frame(1. / 60.);
+        assert_eq!(clipboard.text().unwrap().as_str(), CARDS[0].prompt);
+        assert!(rt.state.context.project.text.is_empty());
+    }
+
+    #[test]
+    fn stars_and_keyboard_follow_the_visible_card() {
+        let mut rt = app()
+            .init(Book::default)
+            .headless_runtime((860., 565.), Env::new(true, 1.));
+        rt.frame(0.);
+        rt.click("star-0");
+        press(&mut rt, Key::Down);
+        press(&mut rt, Key::Enter);
+        assert_eq!(rt.state.selection, 1);
+        assert_eq!(rt.state.saved, [CARDS[0].id.clone()]);
+        press(&mut rt, Key::Command('f'));
+        press(&mut rt, Key::Text("pennies".into()));
+        rt.click("Saved");
+        assert_eq!(rt.state.search.text, "pennies");
+        assert_eq!(rt.state.results(Shelf::Saved), [0]);
+    }
+
+    #[test]
+    fn favourite_and_recent_navigation_follows_actual_copies() {
+        let mut rt = app()
+            .init(Book::default)
+            .headless_runtime((860., 565.), Env::new(true, 1.));
+        let clipboard = rune::clipboard::memory();
+        rt.use_clipboard(&clipboard);
+        rt.frame(0.);
+        rt.click("star-1");
+        assert_eq!(rt.state.selection, 0);
+        assert_eq!(rt.state.saved, [CARDS[1].id.clone()]);
+        press(&mut rt, Key::Command('3'));
+        assert_eq!(rt.state.selection, 1);
+        assert!(rt.state.recent.is_empty());
+        rt.click("fill");
+        press(&mut rt, Key::Text("Shop".into()));
+        press(&mut rt, Key::Enter);
+        press(&mut rt, Key::Text("Cart".into()));
+        rt.click("copy");
+        assert_eq!(
+            clipboard.text().unwrap().as_str(),
+            format!("{}\n\nProject: Shop\nTask: Cart", CARDS[1].prompt)
+        );
+        rt.click("practice");
+        rt.click("copy");
+        assert!(!clipboard.text().unwrap().contains("Project: Shop"));
+        rt.click("prompt");
+        rt.click("reset-fields");
+        rt.click("copy");
+        assert_eq!(clipboard.text().unwrap().as_str(), CARDS[1].prompt);
+        rt.click("star-1");
+        assert!(rt.find("copy").is_none());
+        press(&mut rt, Key::Command('5'));
+        assert_eq!(rt.state.shelf, Shelf::Recent);
+        assert_eq!(rt.state.results(Shelf::Recent), [1]);
+        assert_eq!(rt.state.selection, 1);
+    }
+
+    #[test]
+    fn a_personal_workflow_is_fillable_without_changing_the_original() {
+        let mut rt = app()
+            .init(Book::default)
+            .headless_runtime((1100., 770.), Env::new(true, 1.));
+        let clipboard = rune::clipboard::memory();
+        rt.use_clipboard(&clipboard);
+        rt.frame(0.);
+        rt.click("new-skill");
+        press(&mut rt, Key::Text("Inspect".into()));
+        press(&mut rt, Key::Enter);
+        let raw = "Review {{project}} and {{task}}.";
+        press(&mut rt, Key::Text(raw.into()));
+        rt.click("term-save");
+        press(&mut rt, Key::Command('4'));
+        assert_eq!(rt.state.shelf, Shelf::Tasks);
+        rt.click("project");
+        press(&mut rt, Key::Text("Inbox".into()));
+        rt.click("task");
+        press(&mut rt, Key::Text("sort".into()));
+        rt.click("copy");
+        assert_eq!(clipboard.text().unwrap().as_str(), "Review Inbox and sort.");
+        rt.click("full-skill");
+        rt.click("copy");
+        assert_eq!(clipboard.text().unwrap().as_str(), raw);
+        rt.click("prompt");
+        rt.click("Terms");
+        assert!(rt.state.context.task.text.is_empty());
+        assert!(rt.state.context.project.text.is_empty());
+        assert_eq!(rt.state.cards.last().unwrap().prompt, raw);
+    }
+
     #[test]
     fn browse_find_draw_and_preview() {
         let mut rt = app()

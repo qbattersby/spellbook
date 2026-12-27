@@ -92,7 +92,7 @@ pub fn librarian(side: f32) -> El {
 
 // A personal card's timestamp ID is assigned once on creation. Hash
 // the immutable ID so editing a title and reopening the book keep the same art.
-fn seed(id: &str) -> u64 {
+pub(crate) fn seed(id: &str) -> u64 {
     let mut n = 0xcbf29ce484222325u64;
     for byte in id.bytes() {
         n = (n ^ u64::from(byte)).wrapping_mul(0x100000001b3);
@@ -106,7 +106,7 @@ fn artwork(card: &Card, hash: u64) -> String {
     if card.shelf() == Shelf::Terms {
         monsters::svg(&card.id, hash)
     } else {
-        crests::svg(&card.id, hash)
+        crate::sigils::crest(card).unwrap_or_else(|| crests::svg(&card.id, hash))
     }
 }
 

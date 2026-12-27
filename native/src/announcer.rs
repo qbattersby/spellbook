@@ -51,6 +51,10 @@ fn recording(card: &Card) -> Option<Retained<NSSound>> {
     } else {
         bundle_contents(&env::current_exe().ok()?)?.join("Resources")
     };
+    load_recording(&root, &name)
+}
+
+fn load_recording(root: &Path, name: &str) -> Option<Retained<NSSound>> {
     let voices = root.join("Voices");
     let file = voices.join(name);
     // A hand-added recording should never redirect to an unrelated file.
@@ -63,6 +67,33 @@ fn recording(card: &Card) -> Option<Retained<NSSound>> {
     let clip = sound(fs::read(file).ok()?)?;
     clip.setVolume(RECORDING_VOLUME);
     Some(clip)
+}
+
+/// Use the real bundle and personal lookup without starting playback, loading
+/// sound preferences, or printing the names of private cards.
+pub fn check_recordings() -> bool {
+    let book = crate::library::Book::local();
+    let mut complete = true;
+    for (kind, cards) in [
+        ("Built-in", &book.cards[..CARDS.len()]),
+        ("Personal", &book.cards[CARDS.len()..]),
+    ] {
+        let count = cards
+            .iter()
+            .filter(|card| {
+                objc2::rc::autoreleasepool(|_| {
+                    recording(card).is_some_and(|clip| clip.duration() > 0.)
+                })
+            })
+            .count();
+        println!("{kind} recordings decoded: {count}/{}", cards.len());
+        complete &= count == cards.len();
+    }
+    if !book.notice.is_empty() {
+        eprintln!("{}", book.notice);
+        return false;
+    }
+    complete
 }
 
 fn narrator() -> Option<Retained<NSSpeechSynthesizer>> {
@@ -160,6 +191,30 @@ mod tests {
             Some(Path::new("/Spellbook.app/Contents"))
         );
         assert!(bundle_contents(Path::new("/target/release/spellbook")).is_none());
+    }
+
+    #[test]
+    fn private_titles_use_stable_id_and_safe_local_files() {
+        let root = env::temp_dir().join(format!("spellbook-voice-{}", std::process::id()));
+        let voices = root.join("Voices");
+        fs::create_dir(&root).unwrap();
+        fs::create_dir(&voices).unwrap();
+        let mut card = Card::personal_skill(None, "A title", "Prompt", "", "", "");
+        let name = clip_name(&card).unwrap();
+        card.title = "A revised title".into();
+        assert_eq!(clip_name(&card).unwrap(), name);
+        let sample = Path::new(env!("CARGO_MANIFEST_DIR")).join("voices/swarm.mp3");
+        let path = voices.join(&name);
+        objc2::rc::autoreleasepool(|_| {
+            assert!(load_recording(&root, &name).is_none());
+            std::os::unix::fs::symlink(&sample, &path).unwrap();
+            assert!(load_recording(&root, &name).is_none());
+            fs::remove_file(&path).unwrap();
+            fs::copy(sample, &path).unwrap();
+            let clip = load_recording(&root, &name).unwrap();
+            assert!(clip.duration() > 0. && !clip.isPlaying());
+        });
+        fs::remove_dir_all(root).unwrap();
     }
 
     #[test]

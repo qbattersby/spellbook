@@ -3,7 +3,7 @@ use rune::{Color, El, Pixels, el};
 use std::sync::LazyLock;
 
 const RETINA: u32 = 64; // Twice the 32 pt brand mark.
-const BOOKMARK: &str = r#"<path d="M5 21V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v16l-7-4.7Z"/>"#;
+const FAVOURITE: &str = r#"<path d="M12 2.2l3.05 6.2 6.85 1-4.96 4.83 1.17 6.81L12 17.83l-6.11 3.21 1.17-6.81L2.1 9.4l6.85-1Z"/>"#;
 
 fn raster(body: &str) -> Pixels {
     let svg = format!(
@@ -36,8 +36,9 @@ pub fn icon(name: &str, side: f32, color: Color) -> El {
         </g>"#
         ),
         "search" => glyph!(r#"<circle cx="10.3" cy="10.3" r="7.3"/><path d="m16 16 5 5"/>"#),
-        "bookmark" => glyph!(BOOKMARK),
-        "bookmarked" => glyph!(&format!(r#"<g fill="white">{BOOKMARK}</g>"#)),
+        "favourite" => glyph!(FAVOURITE),
+        "favourited" => glyph!(&format!(r#"<g fill="white">{FAVOURITE}</g>"#)),
+        "recent" => glyph!(r#"<path d="M3 5v5h5M3 10a9 9 0 1 1 1.5 7M12 7v5l3.5 2"/>"#),
         "draw" => glyph!(
             r#"<path d="M7 19.5 3 18.4a1.6 1.6 0 0 1-1-2L5.5 4a1.6 1.6 0 0 1 2-1.1l1.1.3"/>
             <g transform="rotate(15 14 12)">

@@ -33,6 +33,8 @@ enum Page {
 pub struct Editor {
     id: Option<String>,
     title: TextEdit,
+    topic: TextEdit,
+    blurb: TextEdit,
     prompt: TextEdit,
     example: TextEdit,
     check: TextEdit,
@@ -67,6 +69,8 @@ pub fn edit(s: &mut Book, tx: &mut Tx) {
     s.editor = Some(Editor {
         id: Some(card.id.clone()),
         title: TextEdit::new(card.title.clone()),
+        topic: TextEdit::new(card.topic.clone()),
+        blurb: TextEdit::new(card.blurb.clone()),
         prompt: TextEdit::new(card.prompt.clone()),
         pair: card.pair.clone(),
         slug: TextEdit::new(card.slug.as_deref().unwrap_or("")),
@@ -82,10 +86,59 @@ impl Editor {
         self.pair.is_none()
     }
 
+    fn card(&self, selected: &Card) -> Card {
+        let make = if self.is_skill() {
+            Card::personal_skill
+        } else {
+            Card::personal
+        };
+        let mut draft = make(
+            self.id.as_deref(),
+            &self.title.text,
+            &self.prompt.text,
+            self.pair.as_deref().unwrap_or(self.slug.text.trim()),
+            &self.example.text,
+            &self.check.text,
+        );
+        for (field, value) in [
+            (&mut draft.topic, self.topic.text.trim()),
+            (&mut draft.blurb, self.blurb.text.trim()),
+        ] {
+            if !value.is_empty() {
+                *field = value.to_owned();
+            }
+        }
+
+        // An edit owns only the visible fields. Preserve the original identity,
+        // unedited text and any metadata supplied by the local library.
+        if self.id.is_some() {
+            let mut saved = selected.clone();
+            saved.title = draft.title;
+            saved.prompt = draft.prompt;
+            saved.pair = draft.pair;
+            saved.slug = draft.slug;
+            for (field, input, normalized) in [
+                (&mut saved.topic, &self.topic.text, draft.topic),
+                (&mut saved.blurb, &self.blurb.text, draft.blurb),
+                (&mut saved.example, &self.example.text, draft.example),
+                (&mut saved.check, &self.check.text, draft.check),
+            ] {
+                if field != input {
+                    *field = normalized;
+                }
+            }
+            draft = saved;
+        }
+        draft.index();
+        draft
+    }
+
     fn changed(&self, selected: &Card) -> bool {
         if self.id.is_none() {
             return [
                 &self.title,
+                &self.topic,
+                &self.blurb,
                 &self.prompt,
                 &self.example,
                 &self.check,
@@ -98,6 +151,8 @@ impl Editor {
             text != if saved == default { "" } else { saved }
         };
         self.title.text != selected.title
+            || self.topic.text != selected.topic
+            || self.blurb.text != selected.blurb
             || self.prompt.text != selected.prompt
             || selected.pair != self.pair
             || self.slug.text != selected.slug.as_deref().unwrap_or("")
@@ -180,20 +235,7 @@ fn save(s: &mut Book, tx: &mut Tx) {
         tx.focus("skill-slug", true);
         return;
     }
-    let make = if editor.is_skill() {
-        Card::personal_skill
-    } else {
-        Card::personal
-    };
-    let link = editor.pair.as_deref().unwrap_or(slug);
-    let card = make(
-        editor.id.as_deref(),
-        &editor.title.text,
-        &editor.prompt.text,
-        link,
-        &editor.example.text,
-        &editor.check.text,
-    );
+    let card = editor.card(&s.cards[s.selection]);
     let result = s.save_term(card);
     complete(s, tx, result);
 }
@@ -263,12 +305,11 @@ fn chooser(s: &Book, e: &Editor) -> El {
         for card in pair {
             let id = card.id.clone();
             let selected = Some(&id) == e.pair.as_ref();
-            let tint = if selected { ice() } else { muted() };
             let mut heading = row()
                 .w_full()
                 .center_y()
                 .gap(9.)
-                .child(icon(&card.topic, 16., tint))
+                .child(crate::sigils::badge(card, selected))
                 .child(
                     text(card.title.clone())
                         .font(BODY)
@@ -282,6 +323,7 @@ fn chooser(s: &Book, e: &Editor) -> El {
             choices = choices.child(
                 clickable(format!("pair-{id}"), card.title.clone())
                     .checked(selected)
+                    .help(card.blurb.clone())
                     .w(COLUMN)
                     .h(84.)
                     .px(12.)
@@ -293,7 +335,7 @@ fn chooser(s: &Book, e: &Editor) -> El {
                             text(card.blurb.clone())
                                 .font(LABEL)
                                 .color(muted())
-                                .wrap()
+                                .max_lines(2)
                                 .w_full(),
                         ),
                     )
@@ -337,11 +379,19 @@ fn field(
                 editor.error = "";
             }
         });
-    let input = if matches!(key, "term-title" | "skill-slug") {
+    let input = if matches!(
+        key,
+        "term-title" | "skill-slug" | "term-topic" | "term-blurb"
+    ) {
+        let next = if key == "term-topic" {
+            "term-blurb"
+        } else {
+            "term-prompt"
+        };
         input
             .single_line()
             .required(key == "term-title")
-            .on_submit(|_: &mut Book, tx: &mut Tx| tx.focus("term-prompt", true))
+            .on_submit(move |_: &mut Book, tx: &mut Tx| tx.focus(next, true))
     } else {
         input
             .return_inserts_newline(true)
@@ -357,7 +407,9 @@ fn labeled(label: &str, input: El) -> El {
         .child(input)
 }
 
-fn form(s: &Book, e: &Editor) -> El {
+fn form(s: &Book, e: &Editor, height: f32) -> El {
+    let compact = height < 635.;
+    let practice_height = if compact { 62. } else { 82. };
     let (title, save_label, hint) = match (e.is_skill(), e.id.is_some()) {
         (true, true) => ("Edit skill", "Save skill", "Name your skill"),
         (true, false) => ("New skill", "Save skill", "Name your skill"),
@@ -419,8 +471,9 @@ fn form(s: &Book, e: &Editor) -> El {
         .label(title)
         .modal_tx(false, cancel)
         .w(WIDTH)
-        .padding(INSET)
-        .gap(13.)
+        .px(INSET)
+        .py(if compact { 14. } else { INSET })
+        .gap(if compact { 9. } else { 13. })
         .child(
             row()
                 .w_full()
@@ -446,12 +499,39 @@ fn form(s: &Book, e: &Editor) -> El {
                 .child(link.w(SKILL_WIDTH)),
         )
         .child(
+            row()
+                .w_full()
+                .gap(GUTTER)
+                .child(
+                    field(
+                        &e.topic,
+                        "term-topic",
+                        "Topic · optional",
+                        "Personal",
+                        40.,
+                        |e| &mut e.topic,
+                    )
+                    .w(SKILL_WIDTH),
+                )
+                .child(
+                    field(
+                        &e.blurb,
+                        "term-blurb",
+                        "When to use · optional",
+                        "Describe the task this helps with",
+                        40.,
+                        |e| &mut e.blurb,
+                    )
+                    .w(COLUMN * 2. - SKILL_WIDTH),
+                ),
+        )
+        .child(
             field(
                 &e.prompt,
                 "term-prompt",
                 "Prompt",
                 "What should the agent do?",
-                106.,
+                if compact { 84. } else { 106. },
                 |e| &mut e.prompt,
             )
             .w_full(),
@@ -466,7 +546,7 @@ fn form(s: &Book, e: &Editor) -> El {
                         "term-example",
                         "Practice example · optional",
                         "Give it a small scenario",
-                        82.,
+                        practice_height,
                         |e| &mut e.example,
                     )
                     .w(COLUMN),
@@ -477,7 +557,7 @@ fn form(s: &Book, e: &Editor) -> El {
                         "term-check",
                         "Answer check · optional",
                         "What makes a good answer?",
-                        82.,
+                        practice_height,
                         |e| &mut e.check,
                     )
                     .w(COLUMN),
@@ -573,10 +653,10 @@ fn confirmation(e: &Editor, saved: &Card) -> El {
     )
 }
 
-pub fn view(s: &Book) -> El {
+pub fn view(s: &Book, height: f32) -> El {
     let e = s.editor.as_ref().expect("editor is open");
     let dialog = match e.page {
-        Page::Form => form(s, e),
+        Page::Form => form(s, e, height),
         Page::Skills => chooser(s, e),
         Page::ConfirmDelete => confirmation(e, &s.cards[s.selection]),
         Page::ConfirmDiscard => confirm_discard(),
@@ -594,4 +674,104 @@ pub fn view(s: &Book) -> El {
                 .border(1., violet().alpha(0.65))
                 .shadow(18., 48., night()),
         )
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use rune::{Env, Key, Mods, Runtime};
+
+    fn type_text(rt: &mut Runtime<Book>, text: &str) {
+        rt.key(KeyEvent {
+            key: Key::Text(text.into()),
+            mods: Mods::default(),
+        });
+        rt.frame(1. / 60.);
+    }
+
+    #[test]
+    fn personal_metadata_survives_edits_and_is_searchable() {
+        for (new, edit) in [("new-term", "edit-term"), ("new-skill", "edit-skill")] {
+            let mut rt = crate::app()
+                .init(Book::default)
+                .headless_runtime((1100., 770.), Env::new(true, 1.));
+            rt.frame(0.);
+            rt.click(new);
+            type_text(&mut rt, "Private card");
+            rt.click("term-topic");
+            type_text(&mut rt, "Triage");
+            rt.click("term-blurb");
+            type_text(&mut rt, "Investigate a blocked queue");
+            rt.click("term-prompt");
+            type_text(&mut rt, "Summarize it.");
+            rt.click("term-save");
+            let index = rt.state.selection;
+            let original = &mut rt.state.cards[index];
+            assert_eq!(original.topic, "Triage");
+            assert_eq!(original.blurb, "Investigate a blocked queue");
+            assert!(original.matches("triage queue"));
+            original.icon = Some("star".into());
+            original.group = "Notes".into();
+            let id = original.id.clone();
+            rt.click(edit);
+            let draft = rt.state.editor.as_mut().unwrap();
+            assert_eq!(draft.topic.text, "Triage");
+            assert_eq!(draft.blurb.text, "Investigate a blocked queue");
+            draft.prompt.replace_text("A different prompt.");
+            rt.click("term-save");
+            let revised = &rt.state.cards[index];
+            assert_eq!(revised.id, id);
+            assert_eq!(revised.prompt, "A different prompt.");
+            assert_eq!(revised.icon.as_deref(), Some("star"));
+            assert_eq!(revised.group, "Notes");
+            assert!(revised.matches("notes"));
+            assert_eq!(revised.topic, "Triage");
+            assert_eq!(revised.blurb, "Investigate a blocked queue");
+            rt.click(edit);
+            let draft = rt.state.editor.as_mut().unwrap();
+            draft.blurb.replace_text("Inspect the inbox");
+            rt.click("term-cancel");
+            assert!(rt.find("discard-draft").is_some());
+            rt.click("keep-editing");
+            rt.state.editor.as_mut().unwrap().topic.replace_text("Mail");
+            rt.click("term-save");
+            assert!(rt.state.cards[index].matches("mail inbox"));
+            assert!(!rt.state.cards[index].matches("triage"));
+        }
+    }
+
+    #[test]
+    fn editor_and_validation_fit_the_window() {
+        for size in [(860., 565.), (860., 635.), (1100., 770.)] {
+            let mut rt = crate::app()
+                .init(Book::default)
+                .headless_runtime(size, Env::new(true, 1.));
+            rt.frame(0.);
+            rt.click("new-term");
+            rt.click("term-save");
+            let nodes = rt.elements();
+            let rect = |key: &str| {
+                nodes
+                    .iter()
+                    .find(|n| !n.exiting && n.key.as_deref() == Some(key))
+                    .unwrap()
+                    .target
+            };
+            let [_, y, _, h] = rect("term-editor");
+            assert!(y >= TITLEBAR && y + h <= size.1, "{size:?}: {y} + {h}");
+            let mut bottom = y;
+            for key in [
+                "term-title",
+                "term-blurb",
+                "term-prompt",
+                "term-example",
+                "term-save",
+            ] {
+                let [_, top, _, height] = rect(key);
+                assert!(top > bottom && height >= 36., "{size:?} {key}");
+                bottom = top + height;
+            }
+            assert!(bottom < y + h);
+        }
+    }
 }

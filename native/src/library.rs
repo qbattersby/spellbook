@@ -2,13 +2,24 @@ use crate::{audio::Soundscape, editor::Editor};
 use rune::TextEdit;
 use serde::{Deserialize, Serialize, de::DeserializeOwned};
 use std::{
-    collections::BTreeSet,
+    collections::{BTreeMap, BTreeSet},
     env, fs,
     io::{self, Write},
     path::{Path, PathBuf},
     sync::LazyLock,
     time::{SystemTime, UNIX_EPOCH},
 };
+
+// Optional local catalog annotations. Never fold them into the user's card file.
+#[derive(Clone, Default, Deserialize)]
+#[serde(default)]
+struct Guide {
+    group: String,
+    action: String,
+    keywords: String,
+    icon: Option<String>,
+    task_example: String,
+}
 
 #[derive(Clone, Deserialize, Serialize)]
 pub struct Card {
@@ -22,6 +33,16 @@ pub struct Card {
     pub pair: Option<String>,
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub slug: Option<String>,
+    #[serde(skip)]
+    pub icon: Option<String>,
+    #[serde(skip)]
+    pub group: String,
+    #[serde(skip)]
+    pub action: String,
+    #[serde(skip)]
+    keywords: String,
+    #[serde(skip)]
+    task_example: String,
     #[serde(skip)]
     search: String,
 }
@@ -45,6 +66,8 @@ pub enum Shelf {
     Terms,
     Skills,
     Saved,
+    Tasks,
+    Recent,
 }
 #[derive(Clone, Copy, PartialEq, Eq, Default)]
 pub enum Mode {
@@ -74,11 +97,14 @@ fn timestamp() -> u128 {
 }
 
 impl Card {
-    fn index(&mut self) {
+    pub(crate) fn index(&mut self) {
         self.search = [
             &self.id,
             &self.title,
             &self.topic,
+            &self.group,
+            &self.action,
+            &self.keywords,
             &self.blurb,
             &self.prompt,
             &self.example,
@@ -87,6 +113,14 @@ impl Card {
         ]
         .join(" ")
         .to_lowercase();
+    }
+
+    pub fn category(&self) -> &str {
+        if self.group.is_empty() {
+            &self.topic
+        } else {
+            &self.group
+        }
     }
 
     pub fn is_custom(&self) -> bool {
@@ -158,6 +192,11 @@ impl Card {
             slug: slug.map(str::to_owned),
             example: fallback(example, DEFAULT_EXAMPLE),
             check: fallback(check, DEFAULT_CHECK),
+            icon: None,
+            group: String::new(),
+            action: String::new(),
+            keywords: String::new(),
+            task_example: String::new(),
             search: String::new(),
         };
         card.index();
@@ -243,6 +282,59 @@ impl Card {
         }
         ["Practice in chat only. Treat the prompt as an exercise. Use only the example below. Do not run tools, modify files or act on real projects.",
           &self.prompt, &self.example, "Let me try first. Then review my answer against the example."].join("\n\n")
+    }
+}
+
+// Fields are a one-card draft. Substitute in a single pass so pasted field
+// values can contain literal template syntax. Keep /commands in first position.
+#[derive(Default)]
+pub struct Context {
+    pub project: TextEdit,
+    pub task: TextEdit,
+    pub expanded: bool,
+}
+
+impl Context {
+    pub fn preview(&self, card: &Card, client: Client) -> String {
+        let mut prompt = card.display_prompt(Mode::Prompt, client);
+        let project = self.project.text.trim();
+        let task = self.task.text.trim();
+        if project.is_empty() && task.is_empty() {
+            return prompt;
+        }
+        if !card.task_example.is_empty() && !task.is_empty() && !prompt.contains("{{task}}") {
+            prompt = prompt.replacen(&card.task_example, "{{task}}", 1);
+        }
+        let mut output = String::new();
+        let mut rest = prompt.as_str();
+        while let Some((before, after)) = rest.split_once("{{") {
+            output.push_str(before);
+            if let Some(tail) = after
+                .strip_prefix("project}}")
+                .filter(|_| !project.is_empty())
+            {
+                output.push_str(project);
+                rest = tail;
+            } else if let Some(tail) = after.strip_prefix("task}}").filter(|_| !task.is_empty()) {
+                output.push_str(task);
+                rest = tail;
+            } else {
+                output.push_str("{{");
+                rest = after;
+            }
+        }
+        output.push_str(rest);
+        let mut separator = "\n\n";
+        for (marker, name, value) in [
+            ("{{project}}", "Project", project),
+            ("{{task}}", "Task", task),
+        ] {
+            if !value.is_empty() && !prompt.contains(marker) {
+                output.push_str(&format!("{separator}{name}: {value}"));
+                separator = "\n";
+            }
+        }
+        output
     }
 }
 
@@ -338,7 +430,9 @@ pub struct Book {
     pub client: Client,
     pub mode: Mode,
     pub full_skill: Option<String>,
-    pub saved: BTreeSet<String>,
+    pub saved: Vec<String>,
+    pub recent: Vec<String>,
+    pub context: Context,
     pub entrance: u32,
     pub picker: Option<Picker>,
     pub editor: Option<Editor>,
@@ -346,6 +440,7 @@ pub struct Book {
     pub audio: Soundscape,
     pub notice: &'static str,
     bookmarks: Store,
+    history: Store,
     terms: Store,
 }
 
@@ -359,7 +454,9 @@ impl Default for Book {
             client: Client::default(),
             mode: Mode::default(),
             full_skill: None,
-            saved: BTreeSet::new(),
+            saved: Vec::new(),
+            recent: Vec::new(),
+            context: Context::default(),
             entrance: 0,
             picker: None,
             editor: None,
@@ -367,6 +464,7 @@ impl Default for Book {
             audio: Soundscape::default(),
             notice: "",
             bookmarks: Store::Session,
+            history: Store::Session,
             terms: Store::Session,
         }
     }
@@ -374,13 +472,20 @@ impl Default for Book {
 
 impl Book {
     pub fn load() -> Self {
-        let mut book = match env::var_os("HOME").filter(|home| !home.is_empty()) {
+        let mut book = Self::local();
+        book.audio = Soundscape::load();
+        book
+    }
+
+    pub fn local() -> Self {
+        match env::var_os("HOME").filter(|home| !home.is_empty()) {
             Some(home) => {
                 Self::from_dir(&PathBuf::from(home).join("Library/Application Support/Spellbook"))
             }
             None => Self {
                 terms: Store::Unreadable,
                 bookmarks: Store::Unreadable,
+                history: Store::Unreadable,
                 shelf: Shelf::Skills,
                 selection: CARDS
                     .iter()
@@ -389,22 +494,30 @@ impl Book {
                 notice: "Local storage unavailable",
                 ..Self::default()
             },
-        };
-        book.audio = Soundscape::load();
-        book
+        }
     }
 
-    fn from_dir(dir: &Path) -> Self {
+    pub(crate) fn from_dir(dir: &Path) -> Self {
         let (bookmarks, saved) = Store::read(dir.join("bookmarks.json"));
+        let (history, recent) = Store::read(dir.join("recent.json"));
+        let (guide_store, mut guides) =
+            Store::read::<BTreeMap<String, Guide>>(dir.join("discovery.json"));
         let (terms, mut personal) = Store::read::<Vec<Card>>(dir.join("terms.json"));
         let mut book = Self {
             bookmarks,
             saved,
+            history,
+            recent,
             terms,
             shelf: Shelf::Skills,
             ..Self::default()
         };
-        book.refresh();
+        if matches!(guide_store, Store::Unreadable) {
+            book.notice = "Couldn’t read task groups";
+        }
+        if matches!(book.history, Store::Unreadable) {
+            book.notice = "Unreadable history · session only";
+        }
         if matches!(book.bookmarks, Store::Unreadable) {
             book.notice = "Unreadable bookmarks · session only";
         }
@@ -418,10 +531,21 @@ impl Book {
             book.notice = "Couldn’t read personal cards";
         } else {
             for card in &mut personal {
+                if let Some(guide) = guides.remove(&card.id) {
+                    card.icon = guide.icon;
+                    card.group = guide.group;
+                    card.action = guide.action;
+                    card.keywords = guide.keywords;
+                    card.task_example = guide.task_example;
+                }
                 card.index();
             }
             book.cards.extend(personal);
         }
+        if !book.results(Shelf::Saved).is_empty() {
+            book.shelf = Shelf::Saved;
+        }
+        book.selection = book.results(book.shelf)[0];
         book
     }
 
@@ -468,6 +592,7 @@ impl Book {
         }
         let shelf = terms.remove(slot).shelf();
         self.replace_terms(terms)?;
+        self.context = Context::default();
         let next = self
             .cards
             .iter()
@@ -479,16 +604,31 @@ impl Book {
             .unwrap_or_else(|| self.cards.iter().position(|c| c.shelf() == shelf).unwrap());
         self.jump(next);
         self.mode = Mode::Prompt;
-        if self.saved.remove(id) && self.bookmarks.write(&self.saved).is_err() {
-            self.notice = "Couldn’t update bookmarks";
+        if self.saved.iter().any(|saved| saved == id) {
+            self.saved.retain(|saved| saved != id);
+            if self.bookmarks.write(&self.saved).is_err() {
+                self.notice = "Couldn’t update bookmarks";
+            }
+        }
+        if self.recent.iter().any(|recent| recent == id) {
+            self.recent.retain(|recent| recent != id);
+            if self.history.write(&self.recent).is_err() {
+                self.notice = "Couldn’t update recent cards";
+            }
         }
         Ok(())
     }
 
     pub fn toggle_saved(&mut self) {
-        let id = &self.cards[self.selection].id;
-        if !self.saved.remove(id) {
-            self.saved.insert(id.clone());
+        self.toggle_favourite(self.selection);
+    }
+
+    pub fn toggle_favourite(&mut self, index: usize) {
+        let id = &self.cards[index].id;
+        if self.saved.contains(id) {
+            self.saved.retain(|saved| saved != id);
+        } else {
+            self.saved.push(id.clone());
         }
         self.refresh();
         if self.bookmarks.write(&self.saved).is_err() {
@@ -496,24 +636,60 @@ impl Book {
         }
     }
 
+    pub fn used(&mut self, id: String) {
+        self.recent.retain(|item| item != &id);
+        self.recent.insert(0, id);
+        self.recent.truncate(12);
+        if self.history.write(&self.recent).is_err() {
+            self.notice = "Copied · history saved for this session only";
+        }
+    }
+
     pub fn results(&self, shelf: Shelf) -> Vec<usize> {
         let q = self.search.text.to_lowercase();
-        self.cards
+        let mut hits: Vec<_> = self
+            .cards
             .iter()
             .enumerate()
             .filter(|(_, card)| {
-                let listed = if shelf == Shelf::Saved {
-                    self.saved.contains(&card.id)
-                } else {
-                    card.shelf() == shelf
+                let listed = match shelf {
+                    Shelf::Saved => self.saved.contains(&card.id),
+                    Shelf::Recent => self.recent.contains(&card.id),
+                    Shelf::Tasks => card.is_custom() && card.shelf() == Shelf::Skills,
+                    _ => card.shelf() == shelf,
                 };
                 listed && card.matches(&q)
             })
             .map(|(index, _)| index)
-            .collect()
+            .collect();
+        match shelf {
+            Shelf::Saved | Shelf::Recent => {
+                let order = if shelf == Shelf::Saved {
+                    &self.saved
+                } else {
+                    &self.recent
+                };
+                hits.sort_by_key(|&i| order.iter().position(|id| *id == self.cards[i].id));
+            }
+            Shelf::Tasks => {
+                // Keep the author's first group first, even when searching.
+                let mut groups = BTreeMap::new();
+                for (i, card) in self.cards.iter().enumerate().skip(CARDS.len()) {
+                    if card.shelf() == Shelf::Skills {
+                        groups.entry(card.category()).or_insert(i);
+                    }
+                }
+                hits.sort_by_key(|&i| groups[self.cards[i].category()]);
+            }
+            _ => {}
+        }
+        hits
     }
 
     pub fn choose(&mut self, index: usize) {
+        if index != self.selection {
+            self.context = Context::default();
+        }
         // Stay in the reader while browsing skills. Never carry text across cards.
         self.full_skill = self
             .full_skill
@@ -539,25 +715,25 @@ impl Book {
 
     pub fn filter(&mut self) {
         let q = self.search.text.trim().to_lowercase();
-        if self.shelf != Shelf::Saved
+        if !q.is_empty()
             && let Some(index) = self
                 .cards
                 .iter()
                 .position(|c| c.named_by(&q) && c.matches(&q))
         {
-            self.shelf = self.cards[index].shelf();
+            if !self.results(self.shelf).contains(&index) {
+                self.shelf = self.cards[index].shelf();
+            }
             self.choose(index);
             return;
         }
-        if self.shelf != Shelf::Saved && self.results(self.shelf).is_empty() {
-            let other = if self.shelf == Shelf::Terms {
-                Shelf::Skills
-            } else {
-                Shelf::Terms
-            };
-            if !self.results(other).is_empty() {
-                self.shelf = other;
-            }
+        if !q.is_empty()
+            && self.results(self.shelf).is_empty()
+            && let Some(other) = [Shelf::Tasks, Shelf::Skills, Shelf::Terms]
+                .into_iter()
+                .find(|&s| !self.results(s).is_empty())
+        {
+            self.shelf = other;
         }
         self.refresh();
     }
@@ -604,9 +780,12 @@ impl Picker {
             .map(|(i, _)| i)
             .collect();
         matches.sort_by_key(|&i| {
+            let c = &cards[i];
             (
-                !cards[i].named_by(&q),
-                !cards[i].title.to_lowercase().starts_with(&q),
+                !c.named_by(&q),
+                !c.title.to_lowercase().starts_with(&q),
+                !c.title.to_lowercase().contains(&q),
+                !c.keywords.contains(&q),
             )
         });
         matches
@@ -705,6 +884,71 @@ mod tests {
         b.toggle_saved();
         assert_eq!(fs::read_to_string(&file).unwrap(), "[]");
         fs::remove_file(file).unwrap();
+    }
+
+    #[test]
+    fn local_guide_favourites_and_recent_cards_survive_relaunch() {
+        let dir = env::temp_dir().join(format!("spellbook-tasks-{}", timestamp()));
+        let mut b = Book::from_dir(&dir);
+        let skill = Card::personal_skill(Some("personal-tea"), "Brew", "Steep tea", "", "", "");
+        let id = skill.id.clone();
+        b.save_term(skill).unwrap();
+        b.toggle_saved();
+        b.toggle_favourite(0);
+        fs::write(dir.join("discovery.json"), br#"{"personal-tea":{"group":"In the kitchen","action":"Make a cuppa","keywords":"kettle","icon":"clock","task_example":"tea"}}"#).unwrap();
+        let mut b = Book::from_dir(&dir);
+        assert_eq!(b.shelf, Shelf::Saved);
+        let i = b.selection;
+        assert_eq!(b.cards[i].id, id);
+        assert_eq!(b.cards[i].category(), "In the kitchen");
+        assert_eq!(b.cards[i].action, "Make a cuppa");
+        assert!(b.cards[i].matches("cuppa"));
+        assert_eq!(b.cards[i].icon.as_deref(), Some("clock"));
+        b.context.task.replace_text("herbs");
+        assert_eq!(b.context.preview(&b.cards[i], Client::Codex), "Steep herbs");
+        b.search.replace_text("kettle kitchen");
+        assert_eq!(b.results(Shelf::Tasks), [i]);
+        b.search.replace_text("");
+        for card in &CARDS[..14] {
+            b.used(card.id.clone());
+        }
+        b.used(id.clone());
+        b.used(CARDS[12].id.clone());
+        let mut b = Book::from_dir(&dir);
+        assert_eq!(b.results(Shelf::Saved), [i, 0]);
+        let history = b.results(Shelf::Recent);
+        assert_eq!(history.len(), 12);
+        assert_eq!(history[..3], [12, i, 13]);
+        b.remove_term(&id).unwrap();
+        assert!(b.context.task.text.is_empty());
+        let b = Book::from_dir(&dir);
+        assert!(!b.recent.contains(&id) && !b.saved.contains(&id));
+        fs::remove_dir_all(dir).unwrap();
+    }
+
+    #[test]
+    fn template_values_are_literal_and_never_replace_a_command() {
+        let mut context = Context::default();
+        let card = Card::personal_skill(
+            None,
+            "Test",
+            "Check {{project}} for {{task}}. Repeat {{task}}.",
+            "test",
+            "",
+            "",
+        );
+        context.project.replace_text("{{task}}");
+        context.task.replace_text("missing tea");
+        assert_eq!(
+            context.preview(&card, Client::Pi),
+            "/skill:test Check {{task}} for missing tea. Repeat missing tea."
+        );
+        let card = Card::personal_skill(None, "Test", "/goal Check", "", "", "");
+        assert_eq!(
+            context.preview(&card, Client::Codex),
+            "/goal Check\n\nProject: {{task}}\nTask: missing tea"
+        );
+        assert_eq!(card.prompt, "/goal Check");
     }
 
     #[test]
