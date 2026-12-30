@@ -104,6 +104,8 @@ The [skill index](https://skills.kitlangton.com/llms.txt) lists the source files
 
 Click the **Spellbook** wordmark or choose **About Spellbook** in the app menu. The version and build sit right under the name. **What’s New** opens the release notes for that version. **Check for Updates…** checks GitHub for a newer release. You can also run it straight from the app menu.
 
+For a manual update, the [latest release](https://github.com/qbattersby/spellbook/releases/latest) has the current Mac and browser downloads, release notes and matching checksums.
+
 If you’re on 1.6 or earlier, install the Mac app once by hand. From 1.7 onward, turn on **Daily checks** in About to get a heads-up when a new build lands. You choose when to install and relaunch. Save or close any open card first. Sparkle verifies the signed feed and download. Your cards and recordings stay on your Mac.
 
 **Motion note** — The native app plays fast zooms, bursts and lightning even when macOS Reduce Motion is on. The [lighter browser edition](https://github.com/qbattersby/spellbook/releases/download/v1.7.0/Spellbook-1.7.0-Browser.zip) runs offline on other platforms too. Unzip it and open `index.html` for the catalog, practice cards and browser-local bookmarks. Everyday, By task, Recent, prompt fields, the editor, the skill reader, animated creatures and audio live in the Mac app.
